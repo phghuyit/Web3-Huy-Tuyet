@@ -1,1 +1,30 @@
-spring.application.name=api-gateway
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: booking-service
+              uri: http://localhost:8082
+              predicates:
+                - Path=/api/bookings/**
+
+            - id: indentity-pet-service
+              uri: http://localhost:8081
+              predicates:
+                - Path=/api/indentity-pet/**
+
+            - id: notification-service
+              uri: http://localhost:8084
+              predicates:
+                - Path=/api/notification/**
+
+            - id: payment-service
+              uri: http://localhost:8083
+              predicates:
+                - Path=/api/payment/**
