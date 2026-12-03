@@ -24,3 +24,10 @@ dist/
 .env
 .env*.local
 .env.*
+
+# Graphify knowledge graph outputs
+graphify-out/
+.graphify/
+
+# Local AI agent rules/config
+.agents/
