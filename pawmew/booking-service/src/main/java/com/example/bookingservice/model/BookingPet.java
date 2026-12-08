@@ -26,14 +26,6 @@ public class BookingPet {
     @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "booking_id", nullable = false)
-    private Booking booking;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "booking_detail_id", nullable = false)
-    private BookingDetail bookingDetail;
-
     @Column(length = 36, nullable = false)
     private String petId;
 
@@ -73,4 +65,13 @@ public class BookingPet {
 
     @Column(nullable = false)
     private Long lineAmount;
+
+    // ==================== RELATIONSHIPS ====================
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "booking_id", nullable = false)
+    private Booking booking;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "booking_detail_id", nullable = false)
+    private BookingDetail bookingDetail;
 }
