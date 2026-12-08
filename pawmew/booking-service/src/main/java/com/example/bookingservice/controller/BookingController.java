@@ -1,15 +1,22 @@
 package com.example.bookingservice.controller;
 
 
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import com.example.bookingservice.model.Booking;
+import com.example.bookingservice.repository.BookingRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/bookings")
+
 public class BookingController {
-    @GetMapping("/hihi")
-    public String hihi() {
-        return "Booking service OK";
+    private final BookingRepository bookingRepository;
+
+    BookingController(BookingRepository repository){
+        this.bookingRepository=repository;
+    }
+    @PostMapping("/create")
+    public Booking createBooking(Booking booking){
+        return bookingRepository.save(booking);
     }
 }
