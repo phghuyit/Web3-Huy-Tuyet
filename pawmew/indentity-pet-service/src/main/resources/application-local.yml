@@ -2,6 +2,22 @@ server:
   port: 8081
 
 spring:
+  # Hibernate creates/updates tables from the identity service's entities.
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+    defer-datasource-initialization: true
+  # Only supplemental PostgreSQL indexes; Hibernate still creates all tables.
+  sql:
+    init:
+      mode: always
+      schema-locations:
+        - classpath:db/user-and-pet-indexes.sql
+        - classpath:db/sitter-service-indexes.sql
   datasource:
     url: jdbc:postgresql://localhost:5432/pawmew_identity_db
     username: pawmew
