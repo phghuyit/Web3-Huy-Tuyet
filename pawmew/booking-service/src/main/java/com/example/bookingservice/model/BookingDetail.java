@@ -24,10 +24,6 @@ public class BookingDetail {
     @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "booking_id",nullable = false)
-    private Booking booking;
-
     @Enumerated(EnumType.STRING)
     @Column(length = 30, nullable = false)
     private ServiceType serviceType;
@@ -69,6 +65,11 @@ public class BookingDetail {
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
+
+    // ==================== RELATIONSHIPS ====================
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "booking_id", nullable = false)
+    private Booking booking;
 
     @Builder.Default
     @OneToMany(mappedBy = "bookingDetail", cascade = CascadeType.ALL, orphanRemoval = true)

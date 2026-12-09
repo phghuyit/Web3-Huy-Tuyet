@@ -11,9 +11,5 @@ import org.springframework.stereotype.Service;
 public class BookingService {
     private final BookingRepository bookingRepository;
 
-    public Booking createRequest(BookingCreationRequest request){
-    Booking booking= new Booking();
 
-    booking.
-    }
 }
