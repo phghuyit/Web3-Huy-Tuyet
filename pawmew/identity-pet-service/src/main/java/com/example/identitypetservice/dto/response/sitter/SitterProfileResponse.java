@@ -3,37 +3,40 @@ package com.example.identitypetservice.dto.response.sitter;
 import java.util.List;
 import java.math.BigDecimal;
 import com.example.identitypetservice.enums.KycStatus;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.experimental.FieldDefaults;
 
 /** Public profile; excludes detailed address, KYC documents and bank information. */
 @Getter
 @Setter
 @NoArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class SitterProfileResponse {
 
-    private String userId;
+    String userId;
 
-    private String bio;
+    String bio;
 
-    private String certifications;
+    String certifications;
 
-    private Integer experienceYears;
+    Integer experienceYears;
 
-    private String province;
+    String province;
 
-    private String district;
+    String district;
 
-    private List<String> facilityPhotoUrls;
+    List<String> facilityPhotoUrls;
 
-    private KycStatus kycStatus;
+    KycStatus kycStatus;
 
-    private Boolean isAcceptingBookings;
+    Boolean isAcceptingBookings;
 
-    private Long ratingSum;
+    Long ratingSum;
 
-    private Integer ratingCount;
+    Integer ratingCount;
 
-    private BigDecimal rating;
+    BigDecimal rating;
 }

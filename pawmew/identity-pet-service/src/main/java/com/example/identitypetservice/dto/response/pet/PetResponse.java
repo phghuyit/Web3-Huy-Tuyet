@@ -5,42 +5,45 @@ import java.time.LocalDate;
 import java.math.BigDecimal;
 import com.example.identitypetservice.enums.PetGender;
 import com.example.identitypetservice.enums.VaccinationStatus;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.experimental.FieldDefaults;
 
 @Getter
 @Setter
 @NoArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class PetResponse {
 
-    private String id;
+    String id;
 
-    private String ownerId;
+    String ownerId;
 
-    private String animalCategoryId;
+    String animalCategoryId;
 
-    private String animalCategoryName;
+    String animalCategoryName;
 
-    private String name;
+    String name;
 
-    private String breed;
+    String breed;
 
-    private PetGender gender;
+    PetGender gender;
 
-    private Boolean isNeutered;
+    Boolean isNeutered;
 
-    private LocalDate birthDate;
+    LocalDate birthDate;
 
-    private BigDecimal weightKg;
+    BigDecimal weightKg;
 
-    private VaccinationStatus vaccinationStatus;
+    VaccinationStatus vaccinationStatus;
 
-    private String medicalNotes;
+    String medicalNotes;
 
-    private String avatarUrl;
+    String avatarUrl;
 
-    private Instant createdAt;
+    Instant createdAt;
 
-    private Instant updatedAt;
+    Instant updatedAt;
 }

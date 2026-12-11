@@ -1,25 +1,28 @@
 package com.example.identitypetservice.dto.response.pet;
 
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.experimental.FieldDefaults;
 
 @Getter
 @Setter
 @NoArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class AnimalCategoryResponse {
 
-    private String id;
+    String id;
 
-    private String name;
+    String name;
 
-    private String slug;
+    String slug;
 
-    private String iconUrl;
+    String iconUrl;
 
-    private String description;
+    String description;
 
-    private Integer displayOrder;
+    Integer displayOrder;
 
-    private Boolean isActive;
+    Boolean isActive;
 }

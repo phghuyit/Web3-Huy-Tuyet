@@ -3,31 +3,34 @@ package com.example.identitypetservice.dto.response.user;
 import java.time.Instant;
 import com.example.identitypetservice.enums.UserRole;
 import com.example.identitypetservice.enums.UserStatus;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.experimental.FieldDefaults;
 
 /** Account details for the owner or authorized administrator; never includes a password. */
 @Getter
 @Setter
 @NoArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class UserResponse {
 
-    private String id;
+    String id;
 
-    private String email;
+    String email;
 
-    private String fullName;
+    String fullName;
 
-    private String avatarUrl;
+    String avatarUrl;
 
-    private String phone;
+    String phone;
 
-    private UserRole role;
+    UserRole role;
 
-    private UserStatus status;
+    UserStatus status;
 
-    private Instant createdAt;
+    Instant createdAt;
 
-    private Instant updatedAt;
+    Instant updatedAt;
 }

@@ -1,44 +1,45 @@
 package com.example.bookingservice.dto.client;
 
-import lombok.Getter;
+import lombok.AccessLevel;
+import lombok.Data;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.experimental.FieldDefaults;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 
-@Getter
-@Setter
+@Data
 @NoArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class PetClientResponse {
-    private String id;
+    String id;
 
-    private String ownerId;
+    String ownerId;
 
-    private String animalCategoryId;
+    String animalCategoryId;
 
-    private String animalCategoryName;
+    String animalCategoryName;
 
-    private String name;
+    String name;
 
-    private String breed;
+    String breed;
 
-    private String gender;
+    String gender;
 
-    private Boolean isNeutered;
+    Boolean isNeutered;
 
-    private LocalDate birthDate;
+    LocalDate birthDate;
 
-    private BigDecimal weightKg;
+    BigDecimal weightKg;
 
-    private String vaccinationStatus;
+    String vaccinationStatus;
 
-    private String medicalNotes;
+    String medicalNotes;
 
-    private String avatarUrl;
+    String avatarUrl;
 
-    private Instant createdAt;
+    Instant createdAt;
 
-    private Instant updatedAt;
+    Instant updatedAt;
 }

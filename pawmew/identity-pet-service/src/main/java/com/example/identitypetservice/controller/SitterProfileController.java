@@ -16,7 +16,7 @@ public class SitterProfileController {
     private final SitterProfileService sitterProfileService;
 
     @GetMapping("/sitter/profile/{sitterId}")
-    public SitterProfileResponse getSitterByID(@PathVariable String sitterId){
+    public SitterProfileResponse getSitterProfileByID(@PathVariable String sitterId){
         return sitterProfileService.getById(sitterId);
     }
 }

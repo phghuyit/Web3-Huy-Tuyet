@@ -1,22 +1,25 @@
 package com.example.identitypetservice.dto.request.user;
 
 import jakarta.validation.constraints.*;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.experimental.FieldDefaults;
 
 @Getter
 @Setter
 @NoArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class UserUpdateRequest {
 
     @NotBlank
     @Size(max = 255)
-    private String fullName;
+    String fullName;
 
     @Size(max = 255)
-    private String avatarUrl;
+    String avatarUrl;
 
     @Size(max = 20)
-    private String phone;
+    String phone;
 }

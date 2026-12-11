@@ -2,32 +2,35 @@ package com.example.identitypetservice.dto.response.sitter;
 
 import java.math.BigDecimal;
 import com.example.identitypetservice.enums.ServiceType;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.experimental.FieldDefaults;
 
 @Getter
 @Setter
 @NoArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class SitterServiceResponse {
 
-    private String id;
+    String id;
 
-    private String sitterId;
+    String sitterId;
 
-    private String animalCategoryId;
+    String animalCategoryId;
 
-    private String animalCategoryName;
+    String animalCategoryName;
 
-    private ServiceType serviceType;
+    ServiceType serviceType;
 
-    private Long basePrice;
+    Long basePrice;
 
-    private Integer durationMinutes;
+    Integer durationMinutes;
 
-    private BigDecimal maxPetWeightKg;
+    BigDecimal maxPetWeightKg;
 
-    private String description;
+    String description;
 
-    private Boolean isActive;
+    Boolean isActive;
 }

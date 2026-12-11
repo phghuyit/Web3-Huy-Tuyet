@@ -1,31 +1,33 @@
 package com.example.bookingservice.dto.client.sitter;
 
-import lombok.Getter;
+import lombok.AccessLevel;
+import lombok.Data;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.experimental.FieldDefaults;
 
 import java.math.BigDecimal;
-@Getter
-@Setter
+
+@Data
 @NoArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class SitterServiceClientResponse {
-    private String id;
+    String id;
 
-    private String sitterId;
+    String sitterId;
 
-    private String animalCategoryId;
+    String animalCategoryId;
 
-    private String animalCategoryName;
+    String animalCategoryName;
 
-    private String serviceType;
+    String serviceType;
 
-    private Long basePrice;
+    Long basePrice;
 
-    private Integer durationMinutes;
+    Integer durationMinutes;
 
-    private BigDecimal maxPetWeightKg;
+    BigDecimal maxPetWeightKg;
 
-    private String description;
+    String description;
 
-    private Boolean isActive;
+    Boolean isActive;
 }

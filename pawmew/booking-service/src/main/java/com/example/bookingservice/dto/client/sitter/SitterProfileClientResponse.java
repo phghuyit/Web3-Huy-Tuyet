@@ -1,37 +1,38 @@
 package com.example.bookingservice.dto.client.sitter;
 
-import lombok.Getter;
+import lombok.AccessLevel;
+import lombok.Data;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.experimental.FieldDefaults;
 
 import java.math.BigDecimal;
 import java.util.List;
 
-@Getter
-@Setter
+@Data
 @NoArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class SitterProfileClientResponse {
-    private String userId;
+    String userId;
 
-    private String bio;
+    String bio;
 
-    private String certifications;
+    String certifications;
 
-    private Integer experienceYears;
+    Integer experienceYears;
 
-    private String province;
+    String province;
 
-    private String district;
+    String district;
 
-    private List<String> facilityPhotoUrls;
+    List<String> facilityPhotoUrls;
 
-    private String kycStatus;
+    String kycStatus;
 
-    private Boolean isAcceptingBookings;
+    Boolean isAcceptingBookings;
 
-    private Long ratingSum;
+    Long ratingSum;
 
-    private Integer ratingCount;
+    Integer ratingCount;
 
-    private BigDecimal rating;
+    BigDecimal rating;
 }

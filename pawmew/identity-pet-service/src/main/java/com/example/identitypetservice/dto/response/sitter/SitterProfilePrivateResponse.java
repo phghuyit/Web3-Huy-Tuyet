@@ -4,59 +4,62 @@ import java.time.Instant;
 import java.util.List;
 import java.math.BigDecimal;
 import com.example.identitypetservice.enums.KycStatus;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.experimental.FieldDefaults;
 
 /** Private profile for its owner or an authorized administrator only. */
 @Getter
 @Setter
 @NoArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class SitterProfilePrivateResponse {
 
-    private String userId;
+    String userId;
 
-    private String bio;
+    String bio;
 
-    private String certifications;
+    String certifications;
 
-    private Integer experienceYears;
+    Integer experienceYears;
 
-    private String province;
+    String province;
 
-    private String district;
+    String district;
 
-    private List<String> facilityPhotoUrls;
+    List<String> facilityPhotoUrls;
 
-    private KycStatus kycStatus;
+    KycStatus kycStatus;
 
-    private Boolean isAcceptingBookings;
+    Boolean isAcceptingBookings;
 
-    private Long ratingSum;
+    Long ratingSum;
 
-    private Integer ratingCount;
+    Integer ratingCount;
 
-    private BigDecimal rating;
+    BigDecimal rating;
 
-    private String addressDetail;
+    String addressDetail;
 
-    private List<String> kycDocumentUrls;
+    List<String> kycDocumentUrls;
 
-    private String bankName;
+    String bankName;
 
-    private String bankAccountNo;
+    String bankAccountNo;
 
-    private String bankAccountHolder;
+    String bankAccountHolder;
 
-    private Instant kycSubmittedAt;
+    Instant kycSubmittedAt;
 
-    private Instant kycReviewedAt;
+    Instant kycReviewedAt;
 
-    private String kycReviewedById;
+    String kycReviewedById;
 
-    private String kycRejectReason;
+    String kycRejectReason;
 
-    private Instant createdAt;
+    Instant createdAt;
 
-    private Instant updatedAt;
+    Instant updatedAt;
 }
