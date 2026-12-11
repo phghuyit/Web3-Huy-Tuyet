@@ -1,0 +1,22 @@
+package com.example.identitypetservice.controller;
+
+import com.example.identitypetservice.dto.response.sitter.SitterProfileResponse;
+import com.example.identitypetservice.dto.response.sitter.SitterServiceResponse;
+import com.example.identitypetservice.service.SitterServiceService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/identity")
+@RequiredArgsConstructor
+public class SitterServiceController {
+    private final SitterServiceService sitterServiceService;
+
+    @GetMapping("/sitter/services/{sitterId}")
+    public SitterServiceResponse getSitterServiceByID(@PathVariable String sitterId){
+        return sitterServiceService.getById(sitterId);
+    }
+}

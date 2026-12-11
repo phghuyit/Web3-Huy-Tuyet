@@ -21,8 +21,8 @@ CREATE TABLE bookings (
     payment_expires_at       TIMESTAMPTZ,
     confirmed_at             TIMESTAMPTZ,
     free_cancel_until        TIMESTAMPTZ,
-    started_at               TIMESTAMPTZ,
-    completed_at             TIMESTAMPTZ,
+    sitter_start_at               TIMESTAMPTZ,
+    sitter_completed_at             TIMESTAMPTZ,
     rejected_at              TIMESTAMPTZ,
     expired_at               TIMESTAMPTZ,
     cancelled_at             TIMESTAMPTZ,
@@ -57,10 +57,10 @@ CREATE TABLE bookings (
         OR (confirmed_at IS NOT NULL AND free_cancel_until IS NOT NULL)
     ),
     CONSTRAINT chk_bookings_st_started CHECK (
-        status NOT IN ('IN_PROGRESS', 'COMPLETED') OR started_at IS NOT NULL
+        status NOT IN ('IN_PROGRESS', 'COMPLETED') OR sitter_start_at IS NOT NULL
     ),
     CONSTRAINT chk_bookings_st_completed CHECK (
-        status <> 'COMPLETED' OR completed_at IS NOT NULL
+        status <> 'COMPLETED' OR sitter_completed_at IS NOT NULL
     ),
     CONSTRAINT chk_bookings_st_rejected  CHECK (status <> 'REJECTED' OR rejected_at IS NOT NULL),
     CONSTRAINT chk_bookings_st_expired   CHECK (status <> 'EXPIRED'  OR expired_at  IS NOT NULL),
