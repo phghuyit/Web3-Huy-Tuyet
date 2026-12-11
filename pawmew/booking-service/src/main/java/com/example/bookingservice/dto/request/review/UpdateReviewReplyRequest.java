@@ -1,10 +1,8 @@
 package com.example.bookingservice.dto.request.review;
 
-import lombok.Getter;
-import lombok.Setter;
+import jakarta.validation.constraints.NotBlank;
 
-@Getter
-@Setter
-public class UpdateReviewReplyRequest {
-    private String sitterReply;
+public record UpdateReviewReplyRequest(
+        @NotBlank String sitterReply
+) {
 }

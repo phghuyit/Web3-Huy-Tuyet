@@ -1,0 +1,27 @@
+package com.example.identitypetservice.service;
+
+import com.example.identitypetservice.mapper.NewsMapper;
+import com.example.identitypetservice.repository.AnimalCategoryRepository;
+import com.example.identitypetservice.repository.NewsCategoryRepository;
+import com.example.identitypetservice.repository.NewsContentRepository;
+import com.example.identitypetservice.repository.NewsRepository;
+import com.example.identitypetservice.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+@Service
+@RequiredArgsConstructor
+public class NewsService {
+
+    private final NewsRepository newsRepository;
+    private final NewsContentRepository newsContentRepository;
+    private final NewsCategoryRepository newsCategoryRepository;
+    private final AnimalCategoryRepository animalCategoryRepository;
+    private final UserRepository userRepository;
+    private final NewsMapper newsMapper;
+
+    // TODO: Viết logic tạo/cập nhật bài viết (gán NewsCategory, AnimalCategory nếu có, User author,
+    //       liên kết 1-1 NewsContent với News qua @MapsId, và set publishedAt khi status là PUBLISHED)
+
+    // TODO: Viết logic lấy danh sách / chi tiết tin tức theo slug hoặc id (có thể kết hợp Redis Cache)
+}

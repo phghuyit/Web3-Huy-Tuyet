@@ -73,8 +73,8 @@ public class Booking {
     private Instant paymentExpiresAt;
     private Instant confirmedAt;
     private Instant freeCancelUntil;
-    private Instant startedAt;
-    private Instant completedAt;
+    private Instant sitterStartAt;
+    private Instant sitterCompletedAt;
     private Instant rejectedAt;
     private Instant expiredAt;
     private Instant cancelledAt;
@@ -105,7 +105,4 @@ public class Booking {
     @Builder.Default
     @OneToMany(mappedBy = "booking",cascade = CascadeType.ALL,orphanRemoval = true)
     private List<BookingDetail> details=new ArrayList<>();
-
-    public String getUserId() {
-    }
 }
