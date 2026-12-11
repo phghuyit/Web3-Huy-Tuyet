@@ -2,7 +2,7 @@ package com.example.identitypetservice.model.sitter;
 
 import com.example.identitypetservice.enums.ServiceType;
 import com.example.identitypetservice.model.pet.AnimalCategory;
-import com.example.identitypetservice.model.User;
+import com.example.identitypetservice.model.user.User;
 import com.example.identitypetservice.enums.UserRole;
 import org.hibernate.SessionFactory;
 import org.hibernate.cfg.Configuration;

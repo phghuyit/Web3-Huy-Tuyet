@@ -1,15 +1,27 @@
 package com.example.identitypetservice.service;
 
+import com.example.identitypetservice.service.pet.AnimalCategoryService;
+import com.example.identitypetservice.service.pet.PetService;
+import com.example.identitypetservice.service.sitter.SitterProfileService;
+import com.example.identitypetservice.service.sitter.SitterServiceService;
+import com.example.identitypetservice.service.user.UserService;
+
 import com.example.identitypetservice.dto.request.pet.*;
 import com.example.identitypetservice.dto.request.sitter.*;
 import com.example.identitypetservice.dto.request.user.*;
 import com.example.identitypetservice.enums.KycStatus;
 import com.example.identitypetservice.enums.ServiceType;
-import com.example.identitypetservice.mapper.*;
-import com.example.identitypetservice.model.User;
+import com.example.identitypetservice.mapper.pet.*;
+import com.example.identitypetservice.mapper.news.*;
+import com.example.identitypetservice.mapper.sitter.*;
+import com.example.identitypetservice.mapper.user.*;
+import com.example.identitypetservice.model.user.User;
 import com.example.identitypetservice.enums.UserRole;
 import com.example.identitypetservice.enums.VaccinationStatus;
-import com.example.identitypetservice.repository.*;
+import com.example.identitypetservice.repository.pet.*;
+import com.example.identitypetservice.repository.news.*;
+import com.example.identitypetservice.repository.sitter.*;
+import com.example.identitypetservice.repository.user.*;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.validation.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
@@ -225,7 +237,7 @@ class IdentityCrudTests {
 
     @Configuration
     @EnableTransactionManagement
-    @EnableJpaRepositories(basePackageClasses = UserRepository.class)
+    @EnableJpaRepositories(basePackages = "com.example.identitypetservice.repository")
     @Import({UserService.class, AnimalCategoryService.class, PetService.class,
             SitterProfileService.class, SitterServiceService.class,
             UserMapper.class, AnimalCategoryMapper.class, PetMapper.class,

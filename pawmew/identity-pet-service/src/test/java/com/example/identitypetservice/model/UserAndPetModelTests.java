@@ -1,5 +1,7 @@
 package com.example.identitypetservice.model;
 
+import com.example.identitypetservice.model.user.User;
+
 import com.example.identitypetservice.model.pet.AnimalCategory;
 import com.example.identitypetservice.model.pet.Pet;
 
