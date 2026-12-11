@@ -1,7 +1,7 @@
 package com.example.identitypetservice.model.news;
 
 import com.example.identitypetservice.enums.NewsStatus;
-import com.example.identitypetservice.model.User;
+import com.example.identitypetservice.model.user.User;
 import com.example.identitypetservice.model.pet.AnimalCategory;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Min;

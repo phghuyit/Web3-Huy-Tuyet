@@ -1,6 +1,6 @@
 package com.example.identitypetservice.model.pet;
 
-import com.example.identitypetservice.model.User;
+import com.example.identitypetservice.model.user.User;
 
 import com.example.identitypetservice.enums.PetGender;
 import com.example.identitypetservice.enums.VaccinationStatus;
