@@ -54,7 +54,7 @@ This document serves as the single source of truth for AI Coding Agents and deve
 | :--- | :--- | :---: | :--- | :--- |
 | **`discovery-sever`** | Spring Cloud Eureka Server | **8761** | None | Must start first. Dashboard at `http://localhost:8761` |
 | **`api-gateway`** | Spring Cloud Gateway | **8080** | None | Public entrypoint for Frontend / Clients |
-| **`indentity-pet-service`** | Spring Boot, JPA, Redis | **8081** | `pawmew_identity_db`, Redis (`6379`) | User auth, roles, pet profiles |
+| **`identity-pet-service`** | Spring Boot, JPA, Redis | **8081** | `pawmew_identity_db`, Redis (`6379`) | User auth, roles, pet profiles |
 | **`booking-service`** | Spring Boot, JPA, Feign, AMQP | **8082** | `pawmew_booking_db`, RabbitMQ (`5672`) | Booking management |
 | **`payment-service`** | Spring Boot, JPA, Feign | **8083** | `pawmew_payment_db` | Invoices & transactions |
 | **`notification-service`** | Spring Boot, JPA, Mail, AMQP | **8084** | `pawmew_notification_db`, RabbitMQ (`5672`) | Listens to message queues, sends emails |
@@ -114,7 +114,7 @@ Microservices **MUST** be launched in the following order to avoid connection er
    * Main class: `com.example.apigateway.ApiGatewayApplication`
    * Runs on port `8080`.
 3. **Core Business Microservices:**
-   * `identity-pet-service` (`IndentityPetServiceApplication` - Port `8081`)
+   * `identity-pet-service` (`IdentityPetServiceApplication` - Port `8081`)
    * `booking-service` (`BookingServiceApplication` - Port `8082`)
    * `payment-service` (`PaymentServiceApplication` - Port `8083`)
    * `notification-service` (`NotificationServiceApplication` - Port `8084`)

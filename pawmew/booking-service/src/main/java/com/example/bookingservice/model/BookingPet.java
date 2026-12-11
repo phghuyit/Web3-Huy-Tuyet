@@ -64,7 +64,7 @@ public class BookingPet {
     private Integer units;
 
     @Column(nullable = false)
-    private Long lineAmount;
+    private Long lineAmount;]
 
     // ==================== RELATIONSHIPS ====================
     @ManyToOne(fetch = FetchType.LAZY)

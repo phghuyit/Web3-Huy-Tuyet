@@ -1,6 +1,7 @@
 package com.example.bookingservice.mapper;
 
-import com.example.bookingservice.dto.request.BookingCreationRequest;
+
+import com.example.bookingservice.dto.request.booking.BookingCreationRequest;
 import com.example.bookingservice.model.Booking;
 import com.example.bookingservice.model.BookingDetail;
 import com.example.bookingservice.model.BookingPet;

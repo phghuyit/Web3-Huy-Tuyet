@@ -1,0 +1,21 @@
+package com.example.identitypetservice.controller;
+
+import com.example.identitypetservice.dto.response.pet.PetResponse;
+import com.example.identitypetservice.service.PetService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/identity")
+@RequiredArgsConstructor
+public class PetController {
+    private final PetService petService;
+    //Sua lai them ownerId sau khi co JWT
+    @GetMapping("/pet/{petId}")
+    public PetResponse getPetById(@PathVariable String petId){
+        return petService.getById("d7c7f57c-3ac1-4093-b08e-3dfa00ff4f04",petId);
+    }
+}
