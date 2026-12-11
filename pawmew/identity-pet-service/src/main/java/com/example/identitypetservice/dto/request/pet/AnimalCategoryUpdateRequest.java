@@ -1,31 +1,34 @@
 package com.example.identitypetservice.dto.request.pet;
 
 import jakarta.validation.constraints.*;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.experimental.FieldDefaults;
 
 @Getter
 @Setter
 @NoArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class AnimalCategoryUpdateRequest {
 
     @NotBlank
     @Size(max = 100)
-    private String name;
+    String name;
 
     @NotBlank
     @Size(max = 120)
-    private String slug;
+    String slug;
 
     @Size(max = 255)
-    private String iconUrl;
+    String iconUrl;
 
-    private String description;
-
-    @NotNull
-    private Integer displayOrder;
+    String description;
 
     @NotNull
-    private Boolean isActive;
+    Integer displayOrder;
+
+    @NotNull
+    Boolean isActive;
 }

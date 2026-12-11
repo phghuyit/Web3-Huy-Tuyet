@@ -5,41 +5,44 @@ import java.time.LocalDate;
 import java.math.BigDecimal;
 import com.example.identitypetservice.enums.PetGender;
 import com.example.identitypetservice.enums.VaccinationStatus;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.experimental.FieldDefaults;
 
 @Getter
 @Setter
 @NoArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class PetCreateRequest {
 
     @NotNull
-    private String animalCategoryId;
+    String animalCategoryId;
 
     @NotBlank
     @Size(max = 100)
-    private String name;
+    String name;
 
     @Size(max = 100)
-    private String breed;
+    String breed;
 
-    private PetGender gender;
+    PetGender gender;
 
-    private Boolean isNeutered;
+    Boolean isNeutered;
 
     @PastOrPresent
-    private LocalDate birthDate;
+    LocalDate birthDate;
 
     @Positive
     @Digits(integer = 3, fraction = 2)
-    private BigDecimal weightKg;
+    BigDecimal weightKg;
 
     @NotNull
-    private VaccinationStatus vaccinationStatus = VaccinationStatus.UNKNOWN;
+    VaccinationStatus vaccinationStatus = VaccinationStatus.UNKNOWN;
 
-    private String medicalNotes;
+    String medicalNotes;
 
     @Size(max = 500)
-    private String avatarUrl;
+    String avatarUrl;
 }

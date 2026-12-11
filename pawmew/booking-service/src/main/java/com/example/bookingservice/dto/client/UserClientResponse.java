@@ -1,30 +1,31 @@
 package com.example.bookingservice.dto.client;
 
-import lombok.Getter;
+import lombok.AccessLevel;
+import lombok.Data;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.experimental.FieldDefaults;
 
 import java.time.Instant;
 
-@Getter
-@Setter
+@Data
 @NoArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class UserClientResponse {
-    private String id;
+    String id;
 
-    private String email;
+    String email;
 
-    private String fullName;
+    String fullName;
 
-    private String avatarUrl;
+    String avatarUrl;
 
-    private String phone;
+    String phone;
 
-    private String role;
+    String role;
 
-    private String status;
+    String status;
 
-    private Instant createdAt;
+    Instant createdAt;
 
-    private Instant updatedAt;
+    Instant updatedAt;
 }

@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/identity")
 @RequiredArgsConstructor
@@ -16,7 +18,7 @@ public class SitterServiceController {
     private final SitterServiceService sitterServiceService;
 
     @GetMapping("/sitter/services/{sitterId}")
-    public SitterServiceResponse getSitterServiceByID(@PathVariable String sitterId){
-        return sitterServiceService.getById(sitterId);
+    public List<SitterServiceResponse> getSitterServiceByID(@PathVariable String sitterId){
+        return sitterServiceService.getAll(sitterId);
     }
 }

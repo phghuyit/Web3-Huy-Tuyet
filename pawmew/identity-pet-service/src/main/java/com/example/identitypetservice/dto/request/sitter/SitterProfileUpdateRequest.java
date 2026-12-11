@@ -3,47 +3,50 @@ package com.example.identitypetservice.dto.request.sitter;
 import jakarta.validation.constraints.*;
 import java.util.ArrayList;
 import java.util.List;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.experimental.FieldDefaults;
 
 @Getter
 @Setter
 @NoArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class SitterProfileUpdateRequest {
 
-    private String bio;
+    String bio;
 
-    private String certifications;
+    String certifications;
 
     @NotNull
     @PositiveOrZero
-    private Integer experienceYears;
+    Integer experienceYears;
 
     @Size(max = 100)
-    private String province;
+    String province;
 
     @Size(max = 100)
-    private String district;
+    String district;
 
     @Size(max = 300)
-    private String addressDetail;
+    String addressDetail;
 
     @NotNull
-    private List<@NotBlank String> facilityPhotoUrls = new ArrayList<>();
+    List<@NotBlank String> facilityPhotoUrls = new ArrayList<>();
 
     @NotNull
-    private List<@NotBlank String> kycDocumentUrls = new ArrayList<>();
+    List<@NotBlank String> kycDocumentUrls = new ArrayList<>();
 
     @Size(max = 100)
-    private String bankName;
+    String bankName;
 
     @Size(max = 50)
-    private String bankAccountNo;
+    String bankAccountNo;
 
     @Size(max = 150)
-    private String bankAccountHolder;
+    String bankAccountHolder;
 
     @NotNull
-    private Boolean isAcceptingBookings;
+    Boolean isAcceptingBookings;
 }

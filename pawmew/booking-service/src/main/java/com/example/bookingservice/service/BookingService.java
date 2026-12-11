@@ -1,11 +1,15 @@
 package com.example.bookingservice.service;
 
 import com.example.bookingservice.client.PetClient;
+import com.example.bookingservice.client.SitterClient;
 import com.example.bookingservice.client.UserClient;
 import com.example.bookingservice.dto.client.PetClientResponse;
 import com.example.bookingservice.dto.client.UserClientResponse;
+import com.example.bookingservice.dto.client.sitter.SitterServiceClientResponse;
 import com.example.bookingservice.dto.request.booking.BookingCreationRequest;
+import com.example.bookingservice.dto.response.BookingResponse;
 import com.example.bookingservice.enums.VaccinationStatus;
+import com.example.bookingservice.mapper.BookingMapper;
 import com.example.bookingservice.model.Booking;
 import com.example.bookingservice.model.BookingDetail;
 import com.example.bookingservice.model.BookingPet;
@@ -28,11 +32,18 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class BookingService {
     private final BookingRepository bookingRepository;
+    private final BookingMapper bookingMapper;
+
     private final UserClient userClient;
     private final PetClient petClient;
-    private record DayAndTotalAmount(int units,Long totalAmount){}
+    private final SitterClient sitterClient;
+
+    public BookingResponse getBookingById(String id){
+        Booking booking= bookingRepository.findById(id).orElseThrow(()->new RuntimeException("Khong tim thay don dat hang nay!"));
+        return bookingMapper.toBookingResponse(booking);
+    }
     @Transactional
-    public Booking createBooking(BookingCreationRequest request){
+    public BookingResponse createBooking(BookingCreationRequest request){
         Booking booking = new Booking();
         UUID rand=UUID.randomUUID();
         booking.setBookingCode("BK-"+ DateTimeFormatter.ofPattern("ddMMyyyy").format(LocalDate.now())+ rand.toString().substring(0,6));
@@ -54,7 +65,8 @@ public class BookingService {
         Instant latestEnd=null;
         int petCount=0;
         Long totalAmount=0L;
-        Long totalDate=0L;
+        long totalDate=0L;
+        List<SitterServiceClientResponse>listSitterService= sitterClient.getSitterServiceByID(sitter.getId());
         for (BookingCreationRequest.BookingDetailRequest item: request.details()){
             if(earliestStart==null || item.serviceStartAt().isBefore(earliestStart))
                 earliestStart=item.serviceStartAt();
@@ -75,7 +87,7 @@ public class BookingService {
             if(Duration.between(serviceStart,serviceEnd).toDays()==0)
                 totalDate=1L;
             else totalDate=Duration.between(serviceStart,serviceEnd).toDays();
-            detail.setUnits(totalDate.intValue());
+            detail.setUnits((int)totalDate);
 
             detail.setServiceStartAt(item.serviceStartAt());
             detail.setServiceEndAt(item.serviceEndAt());
@@ -84,6 +96,8 @@ public class BookingService {
             detail.setEndDate(item.serviceEndAt().atZone(vnZone).toLocalDate());
 
             List<BookingPet> listPest=new ArrayList<>();
+
+            long subTotal=0;
             for(BookingCreationRequest.BookingPetRequest bookingPet: item.pets()){
                 petCount+=1;
                 BookingPet pet = new BookingPet();
@@ -99,16 +113,40 @@ public class BookingService {
                 pet.setVaccinationStatusSnapshot(VaccinationStatus.valueOf(petProfile.getVaccinationStatus()));
                 pet.setMedicalNotesSnapshot(petProfile.getMedicalNotes());
                 pet.setSpecialCareInstruction(bookingPet.specialCareInstruction());
-                pet.setSitterServiceId(bookingPet.);
+
+                boolean haveService=false;
+                for(SitterServiceClientResponse sitterService: listSitterService){
+                    if( sitterService.getServiceType().equals(item.serviceType().toString())
+                            && (sitterService.getAnimalCategoryId().equals(pet.getAnimalCategoryId())
+                            && Boolean.TRUE.equals(sitterService.getIsActive()))
+                    ){
+                        pet.setBooking(booking);
+                        pet.setSitterServiceId(sitterService.getId());
+                        pet.setUnitPrice(sitterService.getBasePrice());
+                        pet.setUnits(detail.getUnits());
+                        long lineAmount= pet.getUnitPrice()*pet.getUnits();
+                        pet.setLineAmount(lineAmount);
+                        subTotal+=lineAmount;
+                        haveService=true;
+                        break;
+                    }
+                }
+                if(!haveService)
+                    throw new RuntimeException("Khong tim thay dich vu kha dung!");
                 listPest.add(pet);
             }
             detail.setPets(listPest);
+            detail.setSubtotalAmount(subTotal);
+            totalAmount+=subTotal;
             listDetail.add(detail);
         }
+        booking.setTotalAmount(totalAmount);
         booking.setServiceStartAt(earliestStart);
         booking.setServiceEndAt(latestEnd);
         booking.setPetCount(petCount);
         booking.setDetails(listDetail);
-        return bookingRepository.save(booking);
+        bookingRepository.save(booking);
+
+        return bookingMapper.toBookingResponse(booking);
     }
 }

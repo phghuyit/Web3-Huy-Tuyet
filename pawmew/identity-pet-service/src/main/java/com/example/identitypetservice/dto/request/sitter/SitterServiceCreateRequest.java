@@ -4,37 +4,40 @@ import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import com.example.identitypetservice.enums.ServiceType;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.experimental.FieldDefaults;
 
 @Getter
 @Setter
 @NoArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class SitterServiceCreateRequest {
 
     @NotNull
-    private String animalCategoryId;
+    String animalCategoryId;
 
     @NotNull
-    private ServiceType serviceType;
+    ServiceType serviceType;
 
     @NotNull
     @Positive
-    private Long basePrice;
+    Long basePrice;
 
     @Min(15)
     @Max(480)
-    private Integer durationMinutes;
+    Integer durationMinutes;
 
     @Positive
     @Digits(integer = 3, fraction = 2)
-    private BigDecimal maxPetWeightKg;
+    BigDecimal maxPetWeightKg;
 
-    private String description;
+    String description;
 
     @NotNull
-    private Boolean isActive = true;
+    Boolean isActive = true;
 
     @JsonIgnore
     @AssertTrue(message = "BOARDING must omit durationMinutes; other service types must provide it")

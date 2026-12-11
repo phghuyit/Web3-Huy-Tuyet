@@ -7,11 +7,13 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 
+import java.util.List;
+
 @FeignClient(name = "identity-pet-service",contextId = "sitterClient")
 public interface SitterClient {
     @GetMapping("api/identity/sitter/services/{sitterId}")
-    public SitterServiceClientResponse getSitterServiceByID(@PathVariable String sitterId);
+    public List<SitterServiceClientResponse> getSitterServiceByID(@PathVariable String sitterId);
 
     @GetMapping("api/identity/sitter/profile/{sitterId}")
-    public SitterProfileClientResponse getSitterByID(@PathVariable String sitterId);
+    public SitterProfileClientResponse getSitterProfileByID(@PathVariable String sitterId);
 }
