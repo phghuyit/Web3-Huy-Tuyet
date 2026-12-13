@@ -1,12 +1,15 @@
 package com.example.identitypetservice.seed;
 
 import com.example.identitypetservice.enums.*;
-import com.example.identitypetservice.model.User;
+import com.example.identitypetservice.model.user.User;
 import com.example.identitypetservice.model.pet.AnimalCategory;
 import com.example.identitypetservice.model.pet.Pet;
 import com.example.identitypetservice.model.sitter.SitterProfile;
 import com.example.identitypetservice.model.sitter.SitterService;
-import com.example.identitypetservice.repository.*;
+import com.example.identitypetservice.repository.pet.*;
+import com.example.identitypetservice.repository.news.*;
+import com.example.identitypetservice.repository.sitter.*;
+import com.example.identitypetservice.repository.user.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;

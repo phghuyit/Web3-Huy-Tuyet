@@ -1,7 +1,7 @@
 package com.example.identitypetservice.model.sitter;
 
 import com.example.identitypetservice.enums.KycStatus;
-import com.example.identitypetservice.model.User;
+import com.example.identitypetservice.model.user.User;
 import com.example.identitypetservice.enums.UserRole;
 import org.hibernate.cfg.Configuration;
 import org.junit.jupiter.api.Test;

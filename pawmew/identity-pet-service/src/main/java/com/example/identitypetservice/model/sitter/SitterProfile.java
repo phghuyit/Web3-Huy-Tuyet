@@ -1,7 +1,7 @@
 package com.example.identitypetservice.model.sitter;
 
 import com.example.identitypetservice.enums.KycStatus;
-import com.example.identitypetservice.model.User;
+import com.example.identitypetservice.model.user.User;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;

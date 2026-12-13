@@ -1,5 +1,11 @@
 package com.example.identitypetservice.mapper;
 
+import com.example.identitypetservice.mapper.pet.AnimalCategoryMapper;
+import com.example.identitypetservice.mapper.pet.PetMapper;
+import com.example.identitypetservice.mapper.sitter.SitterProfileMapper;
+import com.example.identitypetservice.mapper.sitter.SitterServiceMapper;
+import com.example.identitypetservice.mapper.user.UserMapper;
+
 import com.example.identitypetservice.dto.request.sitter.SitterProfileUpdateRequest;
 import com.example.identitypetservice.dto.request.sitter.SitterServiceUpdateRequest;
 import com.example.identitypetservice.dto.request.user.UserCreateRequest;
@@ -10,7 +16,7 @@ import com.example.identitypetservice.model.sitter.SitterProfile;
 import com.example.identitypetservice.model.sitter.SitterService;
 import com.example.identitypetservice.model.pet.AnimalCategory;
 import com.example.identitypetservice.model.pet.Pet;
-import com.example.identitypetservice.model.User;
+import com.example.identitypetservice.model.user.User;
 import com.example.identitypetservice.enums.UserRole;
 import com.example.identitypetservice.enums.UserStatus;
 import org.junit.jupiter.api.Test;
