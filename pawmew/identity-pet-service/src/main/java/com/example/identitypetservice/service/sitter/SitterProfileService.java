@@ -14,7 +14,9 @@ import com.example.identitypetservice.repository.sitter.SitterProfileRepository;
 import com.example.identitypetservice.repository.user.UserRepository;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,11 +31,12 @@ import java.util.Objects;
 @Validated
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class SitterProfileService {
 
-    private final SitterProfileRepository sitterProfileRepository;
-    private final UserRepository userRepository;
-    private final SitterProfileMapper sitterProfileMapper;
+    SitterProfileRepository sitterProfileRepository;
+    UserRepository userRepository;
+    SitterProfileMapper sitterProfileMapper;
 
     // Thêm (userId lấy từ tài khoản đã xác thực)
     @Transactional

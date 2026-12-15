@@ -15,7 +15,9 @@ import com.example.bookingservice.model.BookingDetail;
 import com.example.bookingservice.model.BookingPet;
 import com.example.bookingservice.repository.BookingRepository;
 import jakarta.transaction.Transactional;
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
@@ -30,16 +32,17 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class BookingService {
-    private final BookingRepository bookingRepository;
-    private final BookingMapper bookingMapper;
+    BookingRepository bookingRepository;
+    BookingMapper bookingMapper;
 
-    private final UserClient userClient;
-    private final PetClient petClient;
-    private final SitterClient sitterClient;
+    UserClient userClient;
+    PetClient petClient;
+    SitterClient sitterClient;
 
     public BookingResponse getBookingById(String id){
-        Booking booking= bookingRepository.findById(id).orElseThrow(()->new RuntimeException("Khong tim thay don dat hang nay!"));
+        Booking booking= bookingRepository.findById(id).orElseThrow(()->new RuntimeException("Không tìm thấy đơn đặt hàng này!"));
         return bookingMapper.toBookingResponse(booking);
     }
     @Transactional
@@ -132,7 +135,7 @@ public class BookingService {
                     }
                 }
                 if(!haveService)
-                    throw new RuntimeException("Khong tim thay dich vu kha dung!");
+                    throw new RuntimeException("Không tìm thấy dịch vụ khả dụng!");
                 listPest.add(pet);
             }
             detail.setPets(listPest);

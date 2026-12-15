@@ -8,7 +8,9 @@ import com.example.identitypetservice.model.user.User;
 import com.example.identitypetservice.repository.user.UserRepository;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -26,11 +28,12 @@ import java.util.Locale;
 @Validated
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class UserService {
 
-    private final UserRepository userRepository;
-    private final UserMapper userMapper;
-    private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+    UserRepository userRepository;
+    UserMapper userMapper;
+    PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     // Thêm
     @Transactional

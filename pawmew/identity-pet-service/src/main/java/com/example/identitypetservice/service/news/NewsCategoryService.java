@@ -2,15 +2,18 @@ package com.example.identitypetservice.service.news;
 
 import com.example.identitypetservice.mapper.news.NewsCategoryMapper;
 import com.example.identitypetservice.repository.news.NewsCategoryRepository;
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class NewsCategoryService {
 
-    private final NewsCategoryRepository newsCategoryRepository;
-    private final NewsCategoryMapper newsCategoryMapper;
+    NewsCategoryRepository newsCategoryRepository;
+    NewsCategoryMapper newsCategoryMapper;
 
     // TODO: Viết logic CRUD cho danh mục tin tức (NewsCategory)
 }

@@ -7,7 +7,9 @@ import com.example.bookingservice.dto.response.ReviewResponse;
 import com.example.bookingservice.model.Review;
 import com.example.bookingservice.service.ReviewService;
 import jakarta.validation.Valid;
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -15,8 +17,9 @@ import java.util.List;
 @RestController
 @RequestMapping("api/reviews")
 @RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class ReviewController {
-    private final ReviewService reviewService;
+    ReviewService reviewService;
 
     @PostMapping
     ReviewResponse createReview(@RequestBody @Valid ReviewCreationRequest request){

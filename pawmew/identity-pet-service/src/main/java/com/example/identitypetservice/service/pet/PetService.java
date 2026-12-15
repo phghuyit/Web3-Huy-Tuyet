@@ -13,7 +13,9 @@ import com.example.identitypetservice.repository.pet.PetRepository;
 import com.example.identitypetservice.repository.user.UserRepository;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,12 +29,13 @@ import java.util.ArrayList;
 @Validated
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class PetService {
 
-    private final PetRepository petRepository;
-    private final UserRepository userRepository;
-    private final AnimalCategoryRepository animalCategoryRepository;
-    private final PetMapper petMapper;
+    PetRepository petRepository;
+    UserRepository userRepository;
+    AnimalCategoryRepository animalCategoryRepository;
+    PetMapper petMapper;
 
     // Thêm (ownerId lấy từ tài khoản đã xác thực)
     @Transactional

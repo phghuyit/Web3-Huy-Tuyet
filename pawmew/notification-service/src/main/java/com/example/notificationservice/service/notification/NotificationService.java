@@ -8,7 +8,9 @@ import com.example.notificationservice.repository.NotificationRecipientRepositor
 import com.example.notificationservice.repository.NotificationsRepository;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -18,9 +20,10 @@ import java.util.ArrayList;
 @Service
 @Validated
 @RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class NotificationService {
-    private final NotificationsRepository notificationsRepository;
-    private final NotificationRecipientRepository recipientRepository;
+    NotificationsRepository notificationsRepository;
+    NotificationRecipientRepository recipientRepository;
 
 
     @Transactional
