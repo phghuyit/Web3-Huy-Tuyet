@@ -1,4 +1,4 @@
-package com.example.bookingservice.model;
+package com.example.bookingservice.model.bookingSlot;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;

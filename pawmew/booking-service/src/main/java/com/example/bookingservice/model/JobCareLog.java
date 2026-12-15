@@ -5,6 +5,8 @@ import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
@@ -12,6 +14,8 @@ import java.util.List;
 
 @Entity
 @Table(name = "job_care_logs")
+@SQLDelete(sql = "UPDATE job_care_logs SET deleted_at = CURRENT_TIMESTAMP WHERE id = ?")
+@SQLRestriction("deleted_at is null")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -44,6 +48,9 @@ public class JobCareLog {
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private Instant loggedAt;
+
+    @Column(name = "deleted_at", columnDefinition = "timestamp with time zone")
+    private Instant deletedAt;
 
     // ==================== RELATIONSHIPS ====================
     @ManyToOne(fetch = FetchType.LAZY)

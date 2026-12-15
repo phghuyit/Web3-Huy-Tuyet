@@ -11,11 +11,15 @@ import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
 
 import java.time.Instant;
 
 @Entity
 @Table(name = "notification_recipients", uniqueConstraints = @UniqueConstraint(name = "uq_notification_recipient", columnNames = {"notification_id", "recipient_user_id"}), indexes = @Index(name = "idx_notification_recipient_inbox", columnList = "recipient_user_id, is_read, created_at DESC"), check = @CheckConstraint(name = "chk_notification_recipient_read", constraint = "is_read = false OR read_at IS NOT NULL"))
+@SQLDelete(sql = "UPDATE notification_recipients SET deleted_at = CURRENT_TIMESTAMP WHERE id = ?")
+@SQLRestriction("deleted_at is null")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -48,4 +52,7 @@ public class NotificationRecipient {
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false, columnDefinition = "timestamp with time zone")
     private Instant createdAt;
+
+    @Column(name = "deleted_at", columnDefinition = "timestamp with time zone")
+    private Instant deletedAt;
 }

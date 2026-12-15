@@ -3,7 +3,10 @@ package com.example.bookingservice.repository;
 import com.example.bookingservice.model.SitterSchedule;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.time.LocalDate;
+
 public interface SitterScheduleRepository extends JpaRepository<SitterSchedule, String> {
+    boolean existsBySitterIdAndWorkDate(String sitterId, LocalDate workDate);
 
     // TODO: Thêm các query tìm lịch theo khoảng ngày/giờ
     //       (ví dụ: ...Between(...), ...GreaterThanEqualAnd...LessThanEqual(...), hoặc @Query JPQL)

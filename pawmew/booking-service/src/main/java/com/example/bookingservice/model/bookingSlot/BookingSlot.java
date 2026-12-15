@@ -1,6 +1,9 @@
-package com.example.bookingservice.model;
+package com.example.bookingservice.model.bookingSlot;
 
 import com.example.bookingservice.enums.SlotType;
+import com.example.bookingservice.model.Booking;
+import com.example.bookingservice.model.BookingDetail;
+import com.example.bookingservice.model.SitterSchedule;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;

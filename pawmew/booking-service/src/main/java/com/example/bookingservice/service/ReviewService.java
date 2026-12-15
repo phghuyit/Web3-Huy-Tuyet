@@ -9,6 +9,7 @@ import com.example.bookingservice.model.Booking;
 import com.example.bookingservice.model.Review;
 import com.example.bookingservice.repository.BookingRepository;
 import com.example.bookingservice.repository.ReviewRepository;
+import jakarta.transaction.Transactional;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -24,6 +25,7 @@ public class ReviewService {
     ReviewRepository reviewRepository;
     BookingRepository bookingRepository;
     ReviewMapper reviewMapper;
+    @Transactional
     public ReviewResponse createReviewRequest(ReviewCreationRequest request){
 
 
@@ -49,7 +51,7 @@ public class ReviewService {
         Review review= reviewRepository.findById(reviewId).orElseThrow(()->new RuntimeException("Không tìm thấy review có id: "+reviewId));
         return reviewMapper.toReviewResponse(review);
     }
-
+    @Transactional
     public ReviewResponse updateReviewCustomer(String reviewId,UpdateReviewCustomerRequest request){
         Review review = findReviewById(reviewId);
         review.setUserUpdatedAt(Instant.now());
@@ -57,7 +59,7 @@ public class ReviewService {
         reviewRepository.save(review);
         return reviewMapper.toReviewResponse(review);
     }
-
+    @Transactional
     public ReviewResponse updateReviewReply(String reviewId,UpdateReviewReplyRequest request){
         Review review = findReviewById(reviewId);
         review.setSitterUpdatedAt(Instant.now());
@@ -65,7 +67,7 @@ public class ReviewService {
         reviewRepository.save(review);
         return reviewMapper.toReviewResponse(review);
     }
-
+    @Transactional
     public void deleteReview(String reviewId){
         reviewRepository.deleteById(reviewId);
     }
