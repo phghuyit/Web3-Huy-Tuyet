@@ -6,19 +6,22 @@ import com.example.identitypetservice.repository.news.NewsCategoryRepository;
 import com.example.identitypetservice.repository.news.NewsContentRepository;
 import com.example.identitypetservice.repository.news.NewsRepository;
 import com.example.identitypetservice.repository.user.UserRepository;
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class NewsService {
 
-    private final NewsRepository newsRepository;
-    private final NewsContentRepository newsContentRepository;
-    private final NewsCategoryRepository newsCategoryRepository;
-    private final AnimalCategoryRepository animalCategoryRepository;
-    private final UserRepository userRepository;
-    private final NewsMapper newsMapper;
+    NewsRepository newsRepository;
+    NewsContentRepository newsContentRepository;
+    NewsCategoryRepository newsCategoryRepository;
+    AnimalCategoryRepository animalCategoryRepository;
+    UserRepository userRepository;
+    NewsMapper newsMapper;
 
     // TODO: Viết logic tạo/cập nhật bài viết (gán NewsCategory, AnimalCategory nếu có, User author,
     //       liên kết 1-1 NewsContent với News qua @MapsId, và set publishedAt khi status là PUBLISHED)

@@ -8,7 +8,9 @@ import com.example.identitypetservice.model.pet.AnimalCategory;
 import com.example.identitypetservice.repository.pet.AnimalCategoryRepository;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -23,10 +25,11 @@ import java.util.ArrayList;
 @Validated
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class AnimalCategoryService {
 
-    private final AnimalCategoryRepository animalCategoryRepository;
-    private final AnimalCategoryMapper animalCategoryMapper;
+    AnimalCategoryRepository animalCategoryRepository;
+    AnimalCategoryMapper animalCategoryMapper;
 
     // Thêm
     @Transactional

@@ -9,7 +9,9 @@ import com.example.bookingservice.model.Booking;
 import com.example.bookingservice.model.Review;
 import com.example.bookingservice.repository.BookingRepository;
 import com.example.bookingservice.repository.ReviewRepository;
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -17,16 +19,17 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class ReviewService {
-    private final ReviewRepository reviewRepository;
-    private final BookingRepository bookingRepository;
-    private final ReviewMapper reviewMapper;
+    ReviewRepository reviewRepository;
+    BookingRepository bookingRepository;
+    ReviewMapper reviewMapper;
     public ReviewResponse createReviewRequest(ReviewCreationRequest request){
 
 
-        Booking booking=bookingRepository.findById(request.bookingId()).orElseThrow(()->new RuntimeException("Khong tim thay booking dang danh gia!"));
+        Booking booking=bookingRepository.findById(request.bookingId()).orElseThrow(()->new RuntimeException("Không tìm thấy booking đang đánh giá!"));
         if(reviewRepository.existsByBookingId(booking.getId()))
-            throw new RuntimeException("Booking nay da duoc danh gia");
+            throw new RuntimeException("Booking này đã được đánh giá");
 
         Review review = reviewMapper.toReview(request);
         review.setBooking(booking);
@@ -43,7 +46,7 @@ public class ReviewService {
     }
 
     public ReviewResponse getReviewById(String reviewId){
-        Review review= reviewRepository.findById(reviewId).orElseThrow(()->new RuntimeException("Khong tim thay review co id: "+reviewId));
+        Review review= reviewRepository.findById(reviewId).orElseThrow(()->new RuntimeException("Không tìm thấy review có id: "+reviewId));
         return reviewMapper.toReviewResponse(review);
     }
 
@@ -68,6 +71,6 @@ public class ReviewService {
     }
 
     private Review findReviewById(String id){
-        return reviewRepository.findById(id).orElseThrow(()->new RuntimeException("Khong tim thay danh gia"));
+        return reviewRepository.findById(id).orElseThrow(()->new RuntimeException("Không tìm thấy đánh giá"));
     }
 }

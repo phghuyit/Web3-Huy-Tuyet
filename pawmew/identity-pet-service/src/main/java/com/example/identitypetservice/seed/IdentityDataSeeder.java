@@ -10,7 +10,9 @@ import com.example.identitypetservice.repository.pet.*;
 import com.example.identitypetservice.repository.news.*;
 import com.example.identitypetservice.repository.sitter.*;
 import com.example.identitypetservice.repository.user.*;
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -34,15 +36,16 @@ import java.util.stream.Collectors;
 @Profile("local")
 @ConditionalOnProperty(name = "app.seed.enabled", havingValue = "true", matchIfMissing = true)
 @RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class IdentityDataSeeder implements CommandLineRunner {
 
-    private final UserRepository userRepository;
-    private final AnimalCategoryRepository animalCategoryRepository;
-    private final PetRepository petRepository;
-    private final SitterProfileRepository sitterProfileRepository;
-    private final SitterServiceRepository sitterServiceRepository;
+    UserRepository userRepository;
+    AnimalCategoryRepository animalCategoryRepository;
+    PetRepository petRepository;
+    SitterProfileRepository sitterProfileRepository;
+    SitterServiceRepository sitterServiceRepository;
 
-    private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+    PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     @Override
     @Transactional
