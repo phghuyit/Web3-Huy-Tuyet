@@ -5,6 +5,8 @@ import com.example.bookingservice.enums.CancelBy;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.Instant;
@@ -13,6 +15,8 @@ import java.util.List;
 
 @Entity
 @Table(name = "bookings")
+@SQLDelete(sql = "UPDATE bookings SET deleted_at = CURRENT_TIMESTAMP WHERE id = ? AND version = ?")
+@SQLRestriction("deleted_at is null")
 @Getter
 @Setter
 @AllArgsConstructor
@@ -102,6 +106,8 @@ public class Booking {
     @UpdateTimestamp
     @Column(nullable = false)
     private Instant updatedAt;
+
+    private Instant deletedAt;
     @Builder.Default
     @OneToMany(mappedBy = "booking",cascade = CascadeType.ALL,orphanRemoval = true)
     private List<BookingDetail> details=new ArrayList<>();

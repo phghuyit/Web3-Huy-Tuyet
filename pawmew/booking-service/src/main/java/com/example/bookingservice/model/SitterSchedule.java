@@ -3,6 +3,8 @@ package com.example.bookingservice.model;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.Instant;
@@ -16,6 +18,8 @@ import java.time.LocalDate;
                 columnNames = {"sitter_id", "work_date"}
         )
 )
+@SQLDelete(sql = "UPDATE sitter_schedules SET deleted_at = CURRENT_TIMESTAMP WHERE id = ? AND version = ?")
+@SQLRestriction("deleted_at is null")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -66,4 +70,6 @@ public class SitterSchedule {
     @UpdateTimestamp
     @Column(nullable = false)
     private Instant updatedAt;
+
+    private Instant deletedAt;
 }

@@ -22,32 +22,32 @@ public class ReviewController {
     ReviewService reviewService;
 
     @PostMapping
-    ReviewResponse createReview(@RequestBody @Valid ReviewCreationRequest request){
+    public ReviewResponse createReview(@RequestBody @Valid ReviewCreationRequest request){
         return reviewService.createReviewRequest(request);
     }
 
     @GetMapping
-    List <ReviewResponse> getAllReview(){
+    public List <ReviewResponse> getAllReview(){
         return reviewService.getAllReview();
     }
 
     @GetMapping("/{reviewId}")
-    ReviewResponse getReviewById(@PathVariable String reviewId){
+    public ReviewResponse getReviewById(@PathVariable String reviewId){
         return reviewService.getReviewById(reviewId);
     }
 
     @PutMapping("/{reviewId}")
-    ReviewResponse updateReviewByCustomer(@PathVariable String reviewId,@RequestBody @Valid UpdateReviewCustomerRequest request){
+    public ReviewResponse updateReviewByCustomer(@PathVariable String reviewId,@RequestBody @Valid UpdateReviewCustomerRequest request){
         return reviewService.updateReviewCustomer(reviewId,request);
     }
 
     @PutMapping("/{reviewId}/reply")
-    ReviewResponse updateReviewBySitter(@PathVariable String reviewId,@RequestBody @Valid UpdateReviewReplyRequest request){
+    public ReviewResponse updateReviewBySitter(@PathVariable String reviewId,@RequestBody @Valid UpdateReviewReplyRequest request){
         return reviewService.updateReviewReply(reviewId,request);
     }
 
     @DeleteMapping("/{reviewId}")
-    String deleteReview(@PathVariable String reviewId){
+    public String deleteReview(@PathVariable String reviewId){
         reviewService.deleteReview(reviewId);
         return "Da xoa danh gia thanh cong!";
     }

@@ -1,0 +1,33 @@
+package com.example.bookingservice.controller;
+
+import com.example.bookingservice.dto.request.schedule.SitterScheduleCreationRequest;
+import com.example.bookingservice.dto.request.schedule.SitterScheduleUpdateRequest;
+import com.example.bookingservice.dto.response.SitterScheduleResponse;
+import com.example.bookingservice.service.SitterScheduleService;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/schedule")
+@RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+public class SitterScheduleController {
+    SitterScheduleService sitterScheduleService;
+    @PostMapping
+    public SitterScheduleResponse createSitterSchedule(@RequestBody SitterScheduleCreationRequest request){
+        return sitterScheduleService.createSitterSchedule(request);
+    }
+    @PutMapping("/{scheduleId}")
+    public SitterScheduleResponse updateSitterSchedule(@RequestBody SitterScheduleUpdateRequest request,@PathVariable String scheduleId){
+        return sitterScheduleService.updateSitterSchedule(request,scheduleId);
+    }
+    @DeleteMapping("/{scheduleId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public String deleteSitterSchedule(@PathVariable String scheduleId){
+        sitterScheduleService.deleteSitterSchedule(scheduleId);
+        return("Xoa lich ranh thanh cong!");
+    }
+}

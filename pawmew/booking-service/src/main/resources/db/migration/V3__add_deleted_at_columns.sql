@@ -1,0 +1,11 @@
+ALTER TABLE bookings
+    ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+
+ALTER TABLE reviews
+    ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+
+ALTER TABLE sitter_schedules
+    ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+
+ALTER TABLE job_care_logs
+    ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
