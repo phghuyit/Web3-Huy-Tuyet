@@ -49,6 +49,11 @@ class NotificationServiceTests {
         assertEquals(1, inbox.countUnread("huy"));
         assertEquals(1, inbox.countUnread("tuyet"));
         assertNotNull(first.createdAt());
+        assertEquals(36, first.id().length());
+        assertEquals(request.getReferenceId(), first.referenceId());
+        assertEquals(first.id(), notificationRepository.findById(first.id()).orElseThrow().getId());
+        assertEquals(first.id(), inbox.getAll("huy", 0, 10).getContent().getFirst()
+                .notification().id());
     }
 
     @Test
@@ -101,6 +106,16 @@ class NotificationServiceTests {
         assertEquals(0, notificationRepository.count());
     }
 
+    @Test
+    void rejectsBlankOrOverlongReferenceIds() {
+        var request = request(Set.of("huy"));
+        request.setReferenceId(" ");
+        assertThrows(ConstraintViolationException.class, () -> notifications.create(request));
+        request.setReferenceId("x".repeat(37));
+        assertThrows(ConstraintViolationException.class, () -> notifications.create(request));
+        assertEquals(0, notificationRepository.count());
+    }
+
     private NotificationCreateRequest request(Set<String> recipients) {
         var request = new NotificationCreateRequest();
         request.setDedupeKey(UUID.randomUUID().toString());
@@ -108,7 +123,7 @@ class NotificationServiceTests {
         request.setTitle("Đặt lịch thành công");
         request.setContent("Đơn đặt lịch của bạn đã được xác nhận.");
         request.setReferenceType("BOOKING");
-        request.setReferenceId(UUID.randomUUID());
+        request.setReferenceId("booking-" + UUID.randomUUID().toString().substring(0, 28));
         request.setRecipientUserIds(recipients);
         return request;
     }
