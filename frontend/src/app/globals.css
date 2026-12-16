@@ -35,6 +35,8 @@ h1, h2, h3 { font-family: var(--font-heading), sans-serif; }
   .wag { animation: wag 1.8s ease-in-out infinite; transform-box: view-box; transform-origin: 142px 215px; }
   .boing:hover { animation: boing 0.45s ease; }
   .paw-load { animation: paw-load 1.2s ease-in-out infinite; }
+  .modal-backdrop { animation: fade-in 0.3s ease both; }
+  .modal-pop { animation: modal-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
   .swing { animation: swing 1.8s ease-in-out; transform-origin: top center; }
 
   /* Hiện mềm mại khi cuộn tới; trình duyệt không hỗ trợ thì hiện luôn */
@@ -49,9 +51,16 @@ h1, h2, h3 { font-family: var(--font-heading), sans-serif; }
 
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes reveal { from { opacity: 0; transform: translateY(36px); } to { opacity: 1; transform: none; } }
+@keyframes modal-pop { from { opacity: 0; transform: translateY(40px) scale(0.92); } to { opacity: 1; transform: none; } }
 @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
 @keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
 @keyframes wag { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(9deg); } }
 @keyframes boing { 0%, 100% { scale: 1; } 40% { scale: 1.06 0.94; } 70% { scale: 0.97 1.03; } }
 @keyframes paw-load { 0%, 100% { opacity: 0.2; scale: 0.85; } 40% { opacity: 1; scale: 1; } }
 @keyframes swing { 0% { rotate: 14deg; } 25% { rotate: -9deg; } 50% { rotate: 5deg; } 75% { rotate: -2deg; } 100% { rotate: 0deg; } }
+
+/* Thanh kéo giá ở trang tìm bảo mẫu */
+.price-range { appearance: none; height: 0.5rem; border-radius: 999px; background: color-mix(in srgb, var(--color-cocoa) 15%, transparent); cursor: pointer; }
+.price-range::-webkit-slider-thumb { appearance: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--color-pink); border: 2px solid var(--color-cocoa); box-shadow: 0 2px 0 var(--color-cocoa); }
+.price-range::-moz-range-thumb { width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--color-pink); border: 2px solid var(--color-cocoa); box-shadow: 0 2px 0 var(--color-cocoa); }
+.price-range:focus-visible { outline: 3px solid var(--color-cocoa); outline-offset: 6px; }
