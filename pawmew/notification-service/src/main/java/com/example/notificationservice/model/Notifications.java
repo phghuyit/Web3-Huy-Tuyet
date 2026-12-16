@@ -2,7 +2,6 @@ package com.example.notificationservice.model;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -10,7 +9,6 @@ import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.Instant;
-import java.util.UUID;
 
 @Entity
 @Table(name = "notifications")
@@ -21,7 +19,8 @@ public class Notifications {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+    @Column(length = 36)
+    private String id;
 
     @NotBlank
     @Size(max = 150)
@@ -47,9 +46,10 @@ public class Notifications {
     @Column(name = "reference_type", nullable = false, length = 30)
     private String referenceType;
 
-    @NotNull
-    @Column(name = "reference_id", nullable = false)
-    private UUID referenceId;
+    @NotBlank
+    @Size(max = 36)
+    @Column(name = "reference_id", nullable = false, length = 36)
+    private String referenceId;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false,
