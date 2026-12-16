@@ -7,6 +7,7 @@ const TONES = {
   peach: "bg-peach",
   white: "bg-white",
   mint: "bg-mint",
+  danger: "bg-[#f1948a]", // đỏ nhạt cho thao tác xoá
 };
 
 const SIZES = {

@@ -1,0 +1,204 @@
+"use client";
+
+import { usePathname, useRouter } from "next/navigation";
+import { createContext, Suspense, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import Icon from "@/components/ui/Icon";
+import Field from "@/components/ui/Field";
+import { button } from "@/components/ui/button";
+import { useSession } from "@/lib/session";
+
+export const OPEN_FORM_FLAG = "dang-ky-bao-mau";
+const Ctx = createContext({ openSitterForm: () => {} });
+export const useSitterForm = () => useContext(Ctx);
+
+const area = "w-full rounded-2xl border-2 border-cocoa/20 bg-white px-4 py-3 outline-none transition-colors focus:border-cocoa";
+const fileInput = "w-full rounded-2xl border-2 border-dashed border-cocoa/25 bg-cream p-3 text-sm file:mr-3 file:rounded-full file:border-0 file:bg-lilac file:px-3 file:py-1 file:font-extrabold";
+
+function Group({ title, children }) {
+  return (
+    <fieldset className="space-y-4">
+      <legend className="mb-1 text-lg font-extrabold">{title}</legend>
+      {children}
+    </fieldset>
+  );
+}
+
+// Các trường bám theo bảng sitter_profiles
+function SitterForm({ onSubmit, onClose }) {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSubmit();
+      }}
+      className="space-y-7 pb-2"
+    >
+      <Group title="Giới thiệu bản thân">
+        <label className="block">
+          <span className="mb-1.5 block pl-1 text-sm font-extrabold">Tiểu sử</span>
+          <textarea name="bio" rows={3} placeholder="Bạn đã chăm thú cưng như thế nào, vì sao bạn yêu chúng?" className={area} />
+        </label>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Số năm kinh nghiệm" name="experienceYears" type="number" min={0} defaultValue={0} />
+          <Field label="Chứng chỉ (nếu có)" name="certifications" placeholder="Chứng chỉ chăm sóc, thú y..." />
+        </div>
+      </Group>
+
+      <Group title="Địa chỉ nhà bảo mẫu">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Tỉnh / Thành phố" name="province" required />
+          <Field label="Quận / Huyện" name="district" required />
+        </div>
+        <Field label="Số nhà, tên đường" name="addressDetail" required />
+        <label className="block">
+          <span className="mb-1.5 block pl-1 text-sm font-extrabold">Ảnh không gian lưu trú (hiển thị công khai)</span>
+          <input type="file" name="facilityPhotos" accept="image/*" multiple className={fileInput} />
+        </label>
+      </Group>
+
+      <Group title="Xác minh danh tính (KYC)">
+        <label className="block">
+          <span className="mb-1.5 block pl-1 text-sm font-extrabold">Ảnh CCCD / chứng chỉ</span>
+          <input type="file" name="kycDocuments" accept="image/*" multiple required className={fileInput} />
+          <span className="mt-1.5 block pl-1 text-sm text-cocoa/65">Chỉ bạn và Admin xem được ảnh này.</span>
+        </label>
+      </Group>
+
+      <Group title="Tài khoản nhận lương">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Ngân hàng" name="bankName" required />
+          <Field label="Số tài khoản" name="bankAccountNo" inputMode="numeric" required />
+        </div>
+        <Field label="Tên chủ tài khoản" name="bankAccountHolder" hint="Viết hoa, không dấu." required />
+      </Group>
+
+      <div className="sticky bottom-0 -mx-6 -mb-6 flex flex-wrap justify-end gap-3 border-t-2 border-cocoa/10 bg-white px-6 py-4 sm:-mx-8 sm:-mb-8 sm:px-8">
+        <button type="button" onClick={onClose} className={button("white")}>
+          Để sau
+        </button>
+        <button type="submit" className={button("pink")}>
+          Gửi hồ sơ
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function PendingNotice({ onClose, justSent }) {
+  const { approveSitter } = useSession();
+  return (
+    <div className="py-6 text-center">
+      <span className="mx-auto grid size-16 place-items-center rounded-full bg-green-500 text-white">
+        <Icon name={justSent ? "check" : "clock"} className="size-9" />
+      </span>
+      <h3 className="mt-4 text-2xl font-extrabold">{justSent ? "Đã gửi hồ sơ!" : "Hồ sơ đang chờ duyệt"}</h3>
+      <p className="mx-auto mt-2 max-w-sm text-cocoa/75">Admin sẽ xem hồ sơ của bạn. Bạn sẽ nhận thông báo khi có kết quả.</p>
+      <button type="button" onClick={onClose} className={`${button("pink")} mt-6`}>
+        Về trang chủ
+      </button>
+      <div className="mt-6 flex flex-wrap items-center justify-center gap-3 border-t-2 border-dashed border-cocoa/25 pt-4 text-sm">
+        <span className="font-bold">Chỉ để xem thử giao diện:</span>
+        <button type="button" onClick={approveSitter} className={button("white", "sm")}>
+          Giả lập Admin duyệt
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ApprovedNotice({ onGo }) {
+  return (
+    <div className="py-6 text-center">
+      <p className="text-5xl" aria-hidden="true">🎉</p>
+      <h3 className="mt-3 text-2xl font-extrabold">Hồ sơ đã được duyệt!</h3>
+      <p className="mx-auto mt-2 max-w-sm text-cocoa/75">Bạn giờ là bảo mẫu của PawMew. Dùng menu ở tên của bạn để chuyển qua lại giữa chế độ Khách và Bảo mẫu.</p>
+      <button type="button" onClick={onGo} className={`${button("pink")} mt-6`}>
+        Vào khu bảo mẫu
+      </button>
+    </div>
+  );
+}
+
+// Đăng nhập xong từ nút "Trở thành bảo mẫu" sẽ quay về trang chủ kèm cờ này -> mở form luôn.
+// Tách riêng để việc đọc đường dẫn nằm trong <Suspense>, không chặn dựng sẵn các trang có tham số động.
+function OpenFlagWatcher({ ready, user, openSitterForm }) {
+  const pathname = usePathname();
+  useEffect(() => {
+    if (!ready || !user || pathname !== "/") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.has(OPEN_FORM_FLAG)) {
+      window.history.replaceState(null, "", "/");
+      openSitterForm();
+    }
+  }, [ready, user, pathname, openSitterForm]);
+  return null;
+}
+
+export default function SitterFormProvider({ children }) {
+  const router = useRouter();
+  const { user, ready, sitterStatus, submitSitter, setMode } = useSession();
+  const [open, setOpen] = useState(false);
+  const [justSent, setJustSent] = useState(false);
+
+  const openSitterForm = useCallback(() => {
+    setJustSent(false);
+    setOpen(true);
+  }, []);
+  const close = useCallback(() => setOpen(false), []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event) => event.key === "Escape" && close();
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [open, close]);
+
+  const value = useMemo(() => ({ openSitterForm }), [openSitterForm]);
+
+  return (
+    <Ctx.Provider value={value}>
+      {children}
+      <Suspense fallback={null}>
+        <OpenFlagWatcher ready={ready} user={user} openSitterForm={openSitterForm} />
+      </Suspense>
+      {open && user && (
+        <div className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-cocoa/50 p-3 sm:p-6" onMouseDown={(event) => event.target === event.currentTarget && close()}>
+          <div role="dialog" aria-modal="true" aria-labelledby="sitter-form-title" className="modal-pop flex max-h-full w-full max-w-2xl flex-col overflow-hidden rounded-[28px] border-2 border-cocoa bg-white shadow-soft">
+            <div className="relative shrink-0 border-b-2 border-cocoa bg-mint px-6 py-5 sm:px-8">
+              <button type="button" aria-label="Đóng" onClick={close} className="absolute top-4 right-4 grid size-10 cursor-pointer place-items-center rounded-full border-2 border-cocoa bg-white font-extrabold">
+                ✕
+              </button>
+              <h2 id="sitter-form-title" className="pr-12 text-2xl font-extrabold sm:text-3xl">Đăng ký trở thành bảo mẫu</h2>
+              <p className="mt-1 pr-12 text-sm text-cocoa/80">Chào {user.name}! Điền hồ sơ để Admin xét duyệt. Bạn vẫn gửi bé như bình thường trong lúc chờ.</p>
+            </div>
+            <div className="overflow-y-auto px-6 pt-6 pb-6 sm:px-8 sm:pb-8">
+              {sitterStatus === "VERIFIED" ? (
+                <ApprovedNotice
+                  onGo={() => {
+                    setMode("sitter");
+                    close();
+                    router.push("/sitter");
+                  }}
+                />
+              ) : sitterStatus === "PENDING" ? (
+                <PendingNotice onClose={close} justSent={justSent} />
+              ) : (
+                <SitterForm
+                  onClose={close}
+                  onSubmit={() => {
+                    submitSitter();
+                    setJustSent(true);
+                  }}
+                />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </Ctx.Provider>
+  );
+}

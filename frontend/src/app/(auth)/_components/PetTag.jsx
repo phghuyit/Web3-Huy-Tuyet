@@ -1,6 +1,11 @@
+"use client";
+
+import { useAuthTag } from "./AuthTag";
+
 // Thẻ tên đeo cổ của bé, khắc tên người đang đăng ký
 export default function PetTag() {
-  const text = "Chào sen";
+  const { name } = useAuthTag();
+  const text = name || "Chào sen";
   const size = text.length > 9 ? "text-sm lg:text-2xl" : "text-lg lg:text-4xl";
 
   return (
