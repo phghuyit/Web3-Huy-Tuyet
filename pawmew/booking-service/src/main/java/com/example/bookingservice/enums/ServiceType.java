@@ -7,13 +7,15 @@ import static com.example.bookingservice.enums.ServiceLocation.SITTER_HOME;
 
 @Getter
 public enum ServiceType {
-    BOARDING(SITTER_HOME),
-    WALKING(CUSTOMER_HOME),
-    GROOMING(SITTER_HOME),
-    DROP_IN(CUSTOMER_HOME);
+    BOARDING(SITTER_HOME,SlotType.BOARDING),
+    WALKING(CUSTOMER_HOME,SlotType.VISIT),
+    GROOMING(SITTER_HOME,SlotType.BOARDING),
+    DROP_IN(CUSTOMER_HOME,SlotType.VISIT);
 
     private final ServiceLocation defaultLocation;
-    private ServiceType(ServiceLocation defaultLocation){
+    private final SlotType defaultSlotType;
+    private ServiceType(ServiceLocation defaultLocation,SlotType defaultSlotType){
         this.defaultLocation=defaultLocation;
+        this.defaultSlotType=defaultSlotType;
     }
 }
