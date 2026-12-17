@@ -14,7 +14,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.ResponseStatus;
+
+import java.time.LocalDate;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -53,10 +57,16 @@ public class SitterScheduleService {
         return sitterScheduleMapper.toSitterScheduleResponse(sitterScheduleRepository.save(sitterSchedule));
     }
     @Transactional
-    public void deleteSitterSchedule( String scheduleId){
+    public void deleteByIdSitterSchedule( String scheduleId){
         SitterSchedule sitterSchedule=sitterScheduleRepository.findById(scheduleId).orElseThrow(()->new RuntimeException("Khong tim thay lich rach can xoa"));
         if(sitterSchedule.getBoardingBooked()>0 || sitterSchedule.getVisitBooked()>0)
             throw new RuntimeException("Khong the xoa lich ranh da co khach dat");
         sitterScheduleRepository.delete(sitterSchedule);
+    }
+
+    public List<SitterScheduleResponse> getSitterScheduleD2D(String sitterId, LocalDate from, LocalDate to){
+        if(from.isAfter(to))
+            throw new IllegalArgumentException("Ngay bat dau tim kiem khong duoc sau ngay ket thuc.");
+        return sitterScheduleMapper.toListSitterScheduleResponse(sitterScheduleRepository.findBySitterIdAndWorkDateBetweenOrderByWorkDateAsc(sitterId,from,to));
     }
 }

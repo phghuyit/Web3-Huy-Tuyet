@@ -1,7 +1,12 @@
 package com.example.bookingservice.model;
 
+import com.example.bookingservice.enums.ServiceLocation;
+import com.example.bookingservice.enums.ServiceType;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import jakarta.persistence.*;
 import lombok.*;
+import lombok.experimental.FieldDefaults;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
@@ -25,51 +30,67 @@ import java.time.LocalDate;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class SitterSchedule {
 
     @Id
     @Column(length = 36)
     @GeneratedValue(strategy = GenerationType.UUID)
-    private String id;
+    String id;
 
     @Column(length = 36, nullable = false)
-    private String sitterId;
+    String sitterId;
 
     @Column(nullable = false)
-    private LocalDate workDate;
-
-    @Builder.Default
-    @Column(nullable = false)
-    private Integer boardingCapacity = 0;
+    LocalDate workDate;
 
     @Builder.Default
     @Column(nullable = false)
-    private Integer boardingBooked = 0;
+    Integer boardingCapacity = 0;
 
     @Builder.Default
     @Column(nullable = false)
-    private Integer visitCapacity = 0;
+    Integer boardingBooked = 0;
 
     @Builder.Default
     @Column(nullable = false)
-    private Integer visitBooked = 0;
+    Integer visitCapacity = 0;
 
     @Builder.Default
     @Column(nullable = false)
-    private Boolean isAvailable = true;
+    Integer visitBooked = 0;
+
+    @Builder.Default
+    @Column(nullable = false)
+    Boolean isAvailable = true;
 
     @Builder.Default
     @Version
     @Column(nullable = false)
-    private Long version = 0L;
+    Long version = 0L;
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
-    private Instant createdAt;
+    Instant createdAt;
 
     @UpdateTimestamp
     @Column(nullable = false)
-    private Instant updatedAt;
+    Instant updatedAt;
 
-    private Instant deletedAt;
+    Instant deletedAt;
+
+    public void reserveSlot(ServiceType type,int amount){
+        if(!Boolean.TRUE.equals(this.isAvailable)){
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Lich ranh khong kha dung.");
+        }
+        if(type.getDefaultLocation()== ServiceLocation.SITTER_HOME){
+            if(this.boardingBooked+amount>=this.boardingCapacity)
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Khong con kha nang nhan dich vu tai nha.");
+            this.setBoardingBooked(this.getBoardingBooked()+amount);
+        }else{
+            if(this.visitBooked+amount>=this.visitCapacity)
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Khong con kha nang nhan dich vu den tan noi.");
+            this.setVisitBooked(this.getVisitBooked()+amount);
+        }
+    }
 }

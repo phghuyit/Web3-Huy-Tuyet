@@ -8,17 +8,27 @@ import com.example.bookingservice.dto.client.UserClientResponse;
 import com.example.bookingservice.dto.client.sitter.SitterServiceClientResponse;
 import com.example.bookingservice.dto.request.booking.BookingCreationRequest;
 import com.example.bookingservice.dto.response.BookingResponse;
+import com.example.bookingservice.enums.BookingStatus;
+import com.example.bookingservice.enums.ServiceLocation;
+import com.example.bookingservice.enums.ServiceType;
 import com.example.bookingservice.enums.VaccinationStatus;
 import com.example.bookingservice.mapper.BookingMapper;
 import com.example.bookingservice.model.Booking;
 import com.example.bookingservice.model.BookingDetail;
 import com.example.bookingservice.model.BookingPet;
+import com.example.bookingservice.model.SitterSchedule;
+import com.example.bookingservice.model.bookingSlot.BookingSlot;
 import com.example.bookingservice.repository.BookingRepository;
+import com.example.bookingservice.repository.BookingSlotRepository;
+import com.example.bookingservice.repository.SitterScheduleRepository;
 import jakarta.transaction.Transactional;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.apache.coyote.http2.Http2Protocol;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -35,6 +45,9 @@ import java.util.UUID;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class BookingService {
     BookingRepository bookingRepository;
+    SitterScheduleRepository sitterScheduleRepository;
+    BookingSlotRepository bookingSlotRepository;
+
     BookingMapper bookingMapper;
 
     UserClient userClient;
@@ -61,7 +74,6 @@ public class BookingService {
         booking.setSitterPhone(sitter.getPhone());
 
         booking.setCustomerNote(request.customerNote());
-        booking.setSitterResponseDeadline(Instant.now().plus(3,ChronoUnit.HOURS));
 
         List<BookingDetail> listDetail=new ArrayList<>();
         Instant earliestStart=null;
@@ -148,8 +160,60 @@ public class BookingService {
         booking.setServiceEndAt(latestEnd);
         booking.setPetCount(petCount);
         booking.setDetails(listDetail);
+        booking.setStatus(BookingStatus.PENDING_SITTER);
+        booking.setSitterResponseDeadline(Instant.now().plus((Duration.between(Instant.now(),booking.getServiceStartAt()).toDays()<=1?3:12),ChronoUnit.HOURS));
         bookingRepository.save(booking);
 
         return bookingMapper.toBookingResponse(booking);
     }
+    @Transactional
+    public BookingResponse acceptBooking(String sitterId,String bookingId){
+        Booking booking=bookingRepository.findById(bookingId).orElseThrow(()->new RuntimeException("Khong tim thay don hang."));
+        checkSitterIdWithBooking(sitterId,booking);
+        //Hoc rabbit roi thi lam phan cap nhat ti le phan hoi
+        List<BookingDetail> detailList=booking.getDetails();
+        for(BookingDetail bookingDetail:detailList){
+            List<SitterSchedule> scheduleList=sitterScheduleRepository.findForUpdateBySitterIdAndWorkDateBetweenOrderByWorkDateAsc(booking.getSitterId(),bookingDetail.getStartDate(),bookingDetail.getEndDate());
+            List<BookingSlot> bookingSlotList= new ArrayList<>();
+            int expectedDays= (int)ChronoUnit.DAYS.between(bookingDetail.getStartDate(),bookingDetail.getEndDate())+1;
+            if(expectedDays!=scheduleList.size())
+                throw new ResponseStatusException(HttpStatus.CONFLICT,"So luong lich ranh lay duoc khong dung so voi lich booking!");
+            for(SitterSchedule sitterSchedule:scheduleList){
+                ServiceType serviceType= bookingDetail.getServiceType();
+                sitterSchedule.reserveSlot(serviceType,bookingDetail.getPets().size());
+                BookingSlot bookingSlot=BookingSlot.builder().booking(booking).bookingDetail(bookingDetail).schedule(sitterSchedule)
+                                                    .slotType(serviceType.getDefaultSlotType()).quantity(bookingDetail
+                                .getPets().size()).workDate(sitterSchedule.getWorkDate()).build();
+                bookingSlotList.add(bookingSlot);
+            }
+            bookingSlotRepository.saveAll(bookingSlotList);
+            sitterScheduleRepository.saveAll(scheduleList);
+        }
+        booking.setAcceptedAt(Instant.now());
+        booking.setPaymentExpiresAt(Instant.now().plus((Duration.between(Instant.now(),booking.getServiceStartAt()).toDays()<=1?3:12),ChronoUnit.HOURS));
+        booking.setStatus(BookingStatus.AWAITING_PAYMENT);
+        bookingRepository.save(booking);
+        return bookingMapper.toBookingResponse(booking);
+    }
+    @Transactional
+    public BookingResponse rejectBooking(String sitterId,String bookingId){
+        Booking booking=bookingRepository.findById(bookingId).orElseThrow(()->new RuntimeException("Khong tim thay don hang."));
+        checkSitterIdWithBooking(sitterId,booking);
+        //Hoc rabbit roi thi lam phan cap nhat ti le phan hoi
+        booking.setStatus(BookingStatus.REJECTED);
+        booking.setRejectedAt(Instant.now());
+        bookingRepository.save(booking);
+        return bookingMapper.toBookingResponse(booking);
+    }
+
+    private void checkSitterIdWithBooking(String sitterId,Booking booking){
+        if(!sitterId.equals(booking.getSitterId())){
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Sitter nay hien khong co quyen tu choi don hang .");
+        }
+        if(!(booking.getStatus()== BookingStatus.PENDING_SITTER)){
+            throw new ResponseStatusException(HttpStatus.CONFLICT,"Trang thai don hang khong phu hop.");
+        }
+    }
 }
+
+

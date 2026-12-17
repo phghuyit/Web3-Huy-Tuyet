@@ -20,8 +20,10 @@ import java.time.LocalDate;
 @Builder
 public class BookingSlot {
 
-    @EmbeddedId
-    private BookingSlotId id;
+    @Id
+    @Column(length = 36)
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private String id;
 
     @Column(nullable = false)
     private LocalDate workDate;
@@ -42,12 +44,10 @@ public class BookingSlot {
     @JoinColumn(name = "booking_id", nullable = false)
     private Booking booking;
 
-    @MapsId("bookingDetailId")
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "booking_detail_id", nullable = false)
     private BookingDetail bookingDetail;
 
-    @MapsId("scheduleId")
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "schedule_id", nullable = false)
     private SitterSchedule schedule;

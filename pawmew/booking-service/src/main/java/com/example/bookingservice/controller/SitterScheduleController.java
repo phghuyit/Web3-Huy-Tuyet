@@ -10,6 +10,9 @@ import lombok.experimental.FieldDefaults;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/schedule")
 @RequiredArgsConstructor
@@ -27,7 +30,11 @@ public class SitterScheduleController {
     @DeleteMapping("/{scheduleId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public String deleteSitterSchedule(@PathVariable String scheduleId){
-        sitterScheduleService.deleteSitterSchedule(scheduleId);
+        sitterScheduleService.deleteByIdSitterSchedule(scheduleId);
         return("Xoa lich ranh thanh cong!");
+    }
+    @GetMapping("/{sitterId}")
+    public List<SitterScheduleResponse> getSitterScheduleD2D(@RequestParam LocalDate from,@RequestParam LocalDate to, @PathVariable String sitterId){
+        return sitterScheduleService.getSitterScheduleD2D(sitterId,from,to);
     }
 }
