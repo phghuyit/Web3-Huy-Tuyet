@@ -12,13 +12,20 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "booking_details",uniqueConstraints = @UniqueConstraint(name = "uq_booking_details_service_type",columnNames = {"booking_id","service_type"}))
-@Getter @Setter
+@Table(
+        name = "booking_details",
+        uniqueConstraints = @UniqueConstraint(
+                name = "uq_booking_details_service_type",
+                columnNames = {"booking_id", "service_type"}
+        )
+)
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-
 public class BookingDetail {
+
     @Id
     @Column(length = 36)
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -67,6 +74,7 @@ public class BookingDetail {
     private Instant createdAt;
 
     // ==================== RELATIONSHIPS ====================
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "booking_id", nullable = false)
     private Booking booking;
@@ -74,5 +82,4 @@ public class BookingDetail {
     @Builder.Default
     @OneToMany(mappedBy = "bookingDetail", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<BookingPet> pets = new ArrayList<>();
-
 }

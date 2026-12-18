@@ -2,8 +2,6 @@ package com.example.bookingservice.model;
 
 import com.example.bookingservice.enums.ServiceLocation;
 import com.example.bookingservice.enums.ServiceType;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -11,6 +9,8 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.annotations.UpdateTimestamp;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -79,18 +79,26 @@ public class SitterSchedule {
 
     Instant deletedAt;
 
-    public void reserveSlot(ServiceType type,int amount){
-        if(!Boolean.TRUE.equals(this.isAvailable)){
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Lich ranh khong kha dung.");
+    public void reserveSlot(ServiceType type, int amount) {
+        if (!Boolean.TRUE.equals(this.isAvailable)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Lịch rảnh không khả dụng.");
         }
-        if(type.getDefaultLocation()== ServiceLocation.SITTER_HOME){
-            if(this.boardingBooked+amount>=this.boardingCapacity)
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "Khong con kha nang nhan dich vu tai nha.");
-            this.setBoardingBooked(this.getBoardingBooked()+amount);
-        }else{
-            if(this.visitBooked+amount>=this.visitCapacity)
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "Khong con kha nang nhan dich vu den tan noi.");
-            this.setVisitBooked(this.getVisitBooked()+amount);
+        if (type.getDefaultLocation() == ServiceLocation.SITTER_HOME) {
+            if (this.boardingBooked + amount >= this.boardingCapacity) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "Không còn khả năng nhận dịch vụ tại nhà."
+                );
+            }
+            this.setBoardingBooked(this.getBoardingBooked() + amount);
+        } else {
+            if (this.visitBooked + amount >= this.visitCapacity) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "Không còn khả năng nhận dịch vụ đến tận nơi."
+                );
+            }
+            this.setVisitBooked(this.getVisitBooked() + amount);
         }
     }
 }

@@ -15,10 +15,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class PetController {
+
     PetService petService;
-    //Sua lai them ownerId sau khi co JWT
+
+    // Sửa lại: lấy ownerId từ JWT sau khi có xác thực
     @GetMapping("/pet/{petId}")
-    public PetResponse getPetById(@PathVariable String petId){
-        return petService.getById("d7c7f57c-3ac1-4093-b08e-3dfa00ff4f04",petId);
+    public PetResponse getPetById(@PathVariable String petId) {
+        return petService.getById("d7c7f57c-3ac1-4093-b08e-3dfa00ff4f04", petId);
     }
 }

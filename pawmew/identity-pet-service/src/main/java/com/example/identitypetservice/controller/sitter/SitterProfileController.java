@@ -1,7 +1,6 @@
 package com.example.identitypetservice.controller.sitter;
 
 import com.example.identitypetservice.dto.response.sitter.SitterProfileResponse;
-import com.example.identitypetservice.model.sitter.SitterProfile;
 import com.example.identitypetservice.service.sitter.SitterProfileService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -16,10 +15,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class SitterProfileController {
+
     SitterProfileService sitterProfileService;
 
     @GetMapping("/sitter/profile/{sitterId}")
-    public SitterProfileResponse getSitterProfileByID(@PathVariable String sitterId){
+    public SitterProfileResponse getSitterProfileByID(@PathVariable String sitterId) {
         return sitterProfileService.getById(sitterId);
     }
 }

@@ -108,7 +108,8 @@ public class Booking {
     private Instant updatedAt;
 
     private Instant deletedAt;
+
     @Builder.Default
-    @OneToMany(mappedBy = "booking",cascade = CascadeType.ALL,orphanRemoval = true)
-    private List<BookingDetail> details=new ArrayList<>();
+    @OneToMany(mappedBy = "booking", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<BookingDetail> details = new ArrayList<>();
 }

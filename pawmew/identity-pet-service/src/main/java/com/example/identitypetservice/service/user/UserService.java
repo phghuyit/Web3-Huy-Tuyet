@@ -3,6 +3,8 @@ package com.example.identitypetservice.service.user;
 import com.example.identitypetservice.dto.request.user.UserCreateRequest;
 import com.example.identitypetservice.dto.request.user.UserUpdateRequest;
 import com.example.identitypetservice.dto.response.user.UserResponse;
+import com.example.identitypetservice.exception.AppException;
+import com.example.identitypetservice.exception.ErrorCode;
 import com.example.identitypetservice.mapper.user.UserMapper;
 import com.example.identitypetservice.model.user.User;
 import com.example.identitypetservice.repository.user.UserRepository;
@@ -33,14 +35,13 @@ public class UserService {
 
     UserRepository userRepository;
     UserMapper userMapper;
-    PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
-
     // Thêm
     @Transactional
     public UserResponse create(@NotNull @Valid UserCreateRequest request) {
         String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
+        PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(10);
         if (userRepository.existsByEmailIgnoreCase(email)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email đã được sử dụng");
+            throw new AppException(ErrorCode.USER_EXISTED);
         }
         String phone = normalizePhone(request.getPhone());
         checkPhone(phone, null);
