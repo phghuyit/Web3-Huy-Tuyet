@@ -4,7 +4,6 @@ import com.example.bookingservice.dto.request.review.ReviewCreationRequest;
 import com.example.bookingservice.dto.request.review.UpdateReviewCustomerRequest;
 import com.example.bookingservice.dto.request.review.UpdateReviewReplyRequest;
 import com.example.bookingservice.dto.response.ReviewResponse;
-import com.example.bookingservice.model.Review;
 import com.example.bookingservice.service.ReviewService;
 import jakarta.validation.Valid;
 import lombok.AccessLevel;
@@ -19,36 +18,43 @@ import java.util.List;
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class ReviewController {
+
     ReviewService reviewService;
 
     @PostMapping
-    public ReviewResponse createReview(@RequestBody @Valid ReviewCreationRequest request){
+    public ReviewResponse createReview(@RequestBody @Valid ReviewCreationRequest request) {
         return reviewService.createReviewRequest(request);
     }
 
     @GetMapping
-    public List <ReviewResponse> getAllReview(){
+    public List<ReviewResponse> getAllReview() {
         return reviewService.getAllReview();
     }
 
     @GetMapping("/{reviewId}")
-    public ReviewResponse getReviewById(@PathVariable String reviewId){
+    public ReviewResponse getReviewById(@PathVariable String reviewId) {
         return reviewService.getReviewById(reviewId);
     }
 
     @PutMapping("/{reviewId}")
-    public ReviewResponse updateReviewByCustomer(@PathVariable String reviewId,@RequestBody @Valid UpdateReviewCustomerRequest request){
-        return reviewService.updateReviewCustomer(reviewId,request);
+    public ReviewResponse updateReviewByCustomer(
+            @PathVariable String reviewId,
+            @RequestBody @Valid UpdateReviewCustomerRequest request
+    ) {
+        return reviewService.updateReviewCustomer(reviewId, request);
     }
 
     @PutMapping("/{reviewId}/reply")
-    public ReviewResponse updateReviewBySitter(@PathVariable String reviewId,@RequestBody @Valid UpdateReviewReplyRequest request){
-        return reviewService.updateReviewReply(reviewId,request);
+    public ReviewResponse updateReviewBySitter(
+            @PathVariable String reviewId,
+            @RequestBody @Valid UpdateReviewReplyRequest request
+    ) {
+        return reviewService.updateReviewReply(reviewId, request);
     }
 
     @DeleteMapping("/{reviewId}")
-    public String deleteReview(@PathVariable String reviewId){
+    public String deleteReview(@PathVariable String reviewId) {
         reviewService.deleteReview(reviewId);
-        return "Da xoa danh gia thanh cong!";
+        return "Đã xóa đánh giá thành công!";
     }
 }

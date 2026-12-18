@@ -18,23 +18,35 @@ import java.util.List;
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class SitterScheduleController {
+
     SitterScheduleService sitterScheduleService;
+
     @PostMapping
-    public SitterScheduleResponse createSitterSchedule(@RequestBody SitterScheduleCreationRequest request){
+    public SitterScheduleResponse createSitterSchedule(@RequestBody SitterScheduleCreationRequest request) {
         return sitterScheduleService.createSitterSchedule(request);
     }
+
     @PutMapping("/{scheduleId}")
-    public SitterScheduleResponse updateSitterSchedule(@RequestBody SitterScheduleUpdateRequest request,@PathVariable String scheduleId){
-        return sitterScheduleService.updateSitterSchedule(request,scheduleId);
+    public SitterScheduleResponse updateSitterSchedule(
+            @RequestBody SitterScheduleUpdateRequest request,
+            @PathVariable String scheduleId
+    ) {
+        return sitterScheduleService.updateSitterSchedule(request, scheduleId);
     }
+
     @DeleteMapping("/{scheduleId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public String deleteSitterSchedule(@PathVariable String scheduleId){
+    public String deleteSitterSchedule(@PathVariable String scheduleId) {
         sitterScheduleService.deleteByIdSitterSchedule(scheduleId);
-        return("Xoa lich ranh thanh cong!");
+        return "Xóa lịch rảnh thành công!";
     }
+
     @GetMapping("/{sitterId}")
-    public List<SitterScheduleResponse> getSitterScheduleD2D(@RequestParam LocalDate from,@RequestParam LocalDate to, @PathVariable String sitterId){
-        return sitterScheduleService.getSitterScheduleD2D(sitterId,from,to);
+    public List<SitterScheduleResponse> getSitterScheduleD2D(
+            @RequestParam LocalDate from,
+            @RequestParam LocalDate to,
+            @PathVariable String sitterId
+    ) {
+        return sitterScheduleService.getSitterScheduleD2D(sitterId, from, to);
     }
 }

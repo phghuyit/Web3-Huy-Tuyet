@@ -1,6 +1,5 @@
 package com.example.identitypetservice.controller.sitter;
 
-import com.example.identitypetservice.dto.response.sitter.SitterProfileResponse;
 import com.example.identitypetservice.dto.response.sitter.SitterServiceResponse;
 import com.example.identitypetservice.service.sitter.SitterServiceService;
 import lombok.AccessLevel;
@@ -18,10 +17,11 @@ import java.util.List;
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class SitterServiceController {
+
     SitterServiceService sitterServiceService;
 
     @GetMapping("/sitter/services/{sitterId}")
-    public List<SitterServiceResponse> getSitterServiceByID(@PathVariable String sitterId){
+    public List<SitterServiceResponse> getSitterServiceByID(@PathVariable String sitterId) {
         return sitterServiceService.getAll(sitterId);
     }
 }

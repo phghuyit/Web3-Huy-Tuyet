@@ -22,16 +22,18 @@ import java.util.List;
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class ReviewService {
+
     ReviewRepository reviewRepository;
     BookingRepository bookingRepository;
     ReviewMapper reviewMapper;
+
     @Transactional
-    public ReviewResponse createReviewRequest(ReviewCreationRequest request){
-
-
-        Booking booking=bookingRepository.findById(request.bookingId()).orElseThrow(()->new RuntimeException("Không tìm thấy booking đang đánh giá!"));
-        if(reviewRepository.existsByBookingId(booking.getId()))
+    public ReviewResponse createReviewRequest(ReviewCreationRequest request) {
+        Booking booking = bookingRepository.findById(request.bookingId())
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy booking đang đánh giá!"));
+        if (reviewRepository.existsByBookingId(booking.getId())) {
             throw new RuntimeException("Booking này đã được đánh giá");
+        }
 
         Review review = reviewMapper.toReview(request);
         review.setBooking(booking);
@@ -41,38 +43,42 @@ public class ReviewService {
         return reviewMapper.toReviewResponse(review);
     }
 
-    public List<ReviewResponse> getAllReview(){
-
-        List<Review> listReview= reviewRepository.findAll();
+    public List<ReviewResponse> getAllReview() {
+        List<Review> listReview = reviewRepository.findAll();
         return reviewMapper.toListReviewResponse(listReview);
     }
 
-    public ReviewResponse getReviewById(String reviewId){
-        Review review= reviewRepository.findById(reviewId).orElseThrow(()->new RuntimeException("Không tìm thấy review có id: "+reviewId));
+    public ReviewResponse getReviewById(String reviewId) {
+        Review review = reviewRepository.findById(reviewId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy review có id: " + reviewId));
         return reviewMapper.toReviewResponse(review);
     }
+
     @Transactional
-    public ReviewResponse updateReviewCustomer(String reviewId,UpdateReviewCustomerRequest request){
+    public ReviewResponse updateReviewCustomer(String reviewId, UpdateReviewCustomerRequest request) {
         Review review = findReviewById(reviewId);
         review.setUserUpdatedAt(Instant.now());
-        reviewMapper.updateReviewCustomer(review,request);
+        reviewMapper.updateReviewCustomer(review, request);
         reviewRepository.save(review);
         return reviewMapper.toReviewResponse(review);
     }
+
     @Transactional
-    public ReviewResponse updateReviewReply(String reviewId,UpdateReviewReplyRequest request){
+    public ReviewResponse updateReviewReply(String reviewId, UpdateReviewReplyRequest request) {
         Review review = findReviewById(reviewId);
         review.setSitterUpdatedAt(Instant.now());
-        reviewMapper.updateReviewSitterReply(review,request);
+        reviewMapper.updateReviewSitterReply(review, request);
         reviewRepository.save(review);
         return reviewMapper.toReviewResponse(review);
     }
+
     @Transactional
-    public void deleteReview(String reviewId){
+    public void deleteReview(String reviewId) {
         reviewRepository.deleteById(reviewId);
     }
 
-    private Review findReviewById(String id){
-        return reviewRepository.findById(id).orElseThrow(()->new RuntimeException("Không tìm thấy đánh giá"));
+    private Review findReviewById(String id) {
+        return reviewRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy đánh giá"));
     }
 }
