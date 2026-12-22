@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import HomeLink from "./HomeLink";
 
-// Mục đang xem: trang riêng (vd /dich-vu) khớp theo đường dẫn; trang chủ thì theo mục đang nằm giữa màn hình (scroll-spy)
+// Mục đang xem: trang riêng (vd /services) khớp theo đường dẫn; trang chủ thì theo mục đang nằm giữa màn hình (scroll-spy)
 function useActiveHref(items) {
   const pathname = usePathname();
   const [section, setSection] = useState(null);
@@ -42,7 +42,7 @@ function useActiveHref(items) {
   }, [pathname, items]);
 
   if (pathname === "/") return section ? `/#${section}` : "/";
-  if (pathname === "/dich-vu") return "/#dich-vu";
+  if (pathname === "/services") return "/#dich-vu";
   return null;
 }
 

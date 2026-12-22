@@ -15,7 +15,7 @@ export default function Modal({ title, titleId = "modal-title", tone = "bg-lilac
   }, [onClose]);
 
   return (
-    <div className="modal-backdrop fixed inset-0 z-[60] flex items-center justify-center bg-cocoa/50 p-3 sm:p-6" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+    <div className="modal-backdrop fixed inset-0 z-[60] flex items-center justify-center bg-[#2a2338]/40 backdrop-blur-[3px] p-3 sm:p-6" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <div className={`modal-pop relative flex max-h-[calc(100dvh-1.5rem)] min-h-0 w-full ${size} flex-col sm:max-h-[calc(100dvh-3rem)]`}>
         <button type="button" aria-label="Đóng" onClick={onClose} className="absolute -top-3 -right-3 z-10 grid size-11 cursor-pointer place-items-center rounded-full border-2 border-cocoa bg-white text-lg font-extrabold shadow-soft transition-transform hover:scale-110">
           ✕
