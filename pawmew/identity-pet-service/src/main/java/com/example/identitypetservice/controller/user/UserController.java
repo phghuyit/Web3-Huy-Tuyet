@@ -18,7 +18,7 @@ public class UserController {
 
     UserService userService;
 
-    @PostMapping("user/login")
+    @PostMapping("user/register")
     public ApiResponse<UserResponse> createUser(@Valid @RequestBody UserCreateRequest request) {
         ApiResponse<UserResponse> apiResponse = new ApiResponse<>();
         apiResponse.setResult(userService.create(request));

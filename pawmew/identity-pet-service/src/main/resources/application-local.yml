@@ -25,7 +25,8 @@ spring:
     port: 5672
     username: guest
     password: guest
-
+jwt:
+  signer-key: "CFmObQDyFQdN49LbyzXXCsw4op9dIqFTQVlQPWweVujfrDQ8GHdmi9hKLSBXlZRh"
 eureka:
   client:
     service-url:

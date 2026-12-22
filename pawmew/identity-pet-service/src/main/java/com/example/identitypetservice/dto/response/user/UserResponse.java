@@ -29,8 +29,4 @@ public class UserResponse {
     UserRole role;
 
     UserStatus status;
-
-    Instant createdAt;
-
-    Instant updatedAt;
 }
