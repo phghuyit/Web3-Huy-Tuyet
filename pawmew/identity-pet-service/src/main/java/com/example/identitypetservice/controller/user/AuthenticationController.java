@@ -1,6 +1,9 @@
 package com.example.identitypetservice.controller.user;
 
-import com.example.identitypetservice.dto.request.user.AuthenticationRequest;
+import com.example.identitypetservice.dto.request.ApiResponse;
+import com.example.identitypetservice.dto.request.auth.IntrospectRequest;
+import com.example.identitypetservice.dto.request.auth.AuthenticationRequest;
+import com.example.identitypetservice.dto.response.auth.IntrospectResponse;
 import com.example.identitypetservice.dto.response.user.AuthenticationResponse;
 import com.example.identitypetservice.service.user.AuthenticationService;
 import lombok.AccessLevel;
@@ -19,8 +22,14 @@ public class AuthenticationController {
 
     AuthenticationService authenticationService;
 
+
     @PostMapping("/login")
-    AuthenticationResponse authenticate(@RequestBody AuthenticationRequest request) {
-        boolean result = authenticationService.authenticate(request);
+    ApiResponse<AuthenticationResponse> authenticate(@RequestBody AuthenticationRequest request) {
+        return ApiResponse.<AuthenticationResponse>builder().result(authenticationService.authenticate(request)).build();
+    }
+
+    @PostMapping("/introspect")
+    ApiResponse<IntrospectResponse> introspect(@RequestBody IntrospectRequest request) {
+        return ApiResponse.<IntrospectResponse>builder().result(authenticationService.introspect(request)).build();
     }
 }

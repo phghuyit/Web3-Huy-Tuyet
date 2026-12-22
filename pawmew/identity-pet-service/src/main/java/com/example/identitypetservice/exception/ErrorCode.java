@@ -21,13 +21,21 @@ public enum ErrorCode {
     ANIMAL_CATEGORY_NOT_FOUND(2001, "Không tìm thấy danh mục loài thú cưng", HttpStatus.NOT_FOUND),
     ANIMAL_CATEGORY_EXISTED(2002, "Danh mục loài thú cưng đã tồn tại", HttpStatus.CONFLICT),
     PET_NOT_FOUND(2003, "Không tìm thấy thú cưng", HttpStatus.NOT_FOUND),
+    ANIMAL_CATEGORY_INACTIVE(2004, "Danh mục loài thú cưng đã ngừng hoạt động", HttpStatus.BAD_REQUEST),
 
     // Sitter Profile & Service
     SITTER_PROFILE_NOT_FOUND(3001, "Không tìm thấy hồ sơ người chăm sóc", HttpStatus.NOT_FOUND),
     SITTER_PROFILE_EXISTED(3002, "Hồ sơ người chăm sóc đã tồn tại", HttpStatus.CONFLICT),
     SITTER_SERVICE_NOT_FOUND(3003, "Không tìm thấy dịch vụ của người chăm sóc", HttpStatus.NOT_FOUND),
     SITTER_SERVICE_EXISTED(3004, "Dịch vụ này cho loài thú cưng đã tồn tại", HttpStatus.CONFLICT),
-    INVALID_KYC_STATUS(3005, "Trạng thái xác minh KYC không hợp lệ", HttpStatus.CONFLICT);
+    INVALID_KYC_STATUS(3005, "Trạng thái xác minh KYC không hợp lệ", HttpStatus.CONFLICT),
+
+    // News & News Category
+    NEWS_CATEGORY_NOT_FOUND(4001, "Không tìm thấy danh mục tin tức", HttpStatus.NOT_FOUND),
+    NEWS_CATEGORY_EXISTED(4002, "Danh mục tin tức đã tồn tại", HttpStatus.CONFLICT),
+    NEWS_NOT_FOUND(4003, "Không tìm thấy bài viết tin tức", HttpStatus.NOT_FOUND),
+    NEWS_SLUG_EXISTED(4004, "Đường dẫn (slug) bài viết đã tồn tại", HttpStatus.CONFLICT),
+    NEWS_CONTENT_NOT_FOUND(4005, "Không tìm thấy nội dung bài viết", HttpStatus.NOT_FOUND);
 
     private final int code;
     private final String message;

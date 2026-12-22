@@ -5,6 +5,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -35,5 +36,15 @@ public class GlobalExceptionHandler {
                 : ErrorCode.INVALID_INPUT.getMessage();
         apiResponse.setMessage(message);
         return ResponseEntity.status(ErrorCode.INVALID_INPUT.getStatusCode()).body(apiResponse);
+    }
+
+    @ExceptionHandler(value = ResponseStatusException.class)
+    ResponseEntity<ApiResponse<?>> handleResponseStatusException(ResponseStatusException ex) {
+        String message = ex.getReason() != null ? ex.getReason() : ex.getMessage();
+        ApiResponse<?> apiResponse = ApiResponse.builder()
+                .code(ex.getStatusCode().value())
+                .message(message)
+                .build();
+        return ResponseEntity.status(ex.getStatusCode()).body(apiResponse);
     }
 }
