@@ -1,58 +1,103 @@
 package com.example.notificationservice.model;
 
 import jakarta.persistence.*;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.validator.constraints.br.CPF;
 
 import java.time.Instant;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "notifications")
-@Getter
-@Setter
-@NoArgsConstructor
 public class Notifications {
-
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     @Column(length = 36)
+    @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
 
-    @NotBlank
-    @Size(max = 150)
-    @Column(name = "dedupe_key", nullable = false, length = 150, unique = true)
+    @Column(name = "dedupeKey",unique = true,nullable = false,length = 150)
     private String dedupeKey;
 
-    @NotBlank
-    @Size(max = 40)
-    @Column(nullable = false, length = 40)
-    private String type;
+    @Column(name = "type",nullable = false,length = 40)
+    private String NotificationType;
 
-    @NotBlank
-    @Size(max = 255)
-    @Column(nullable = false, length = 255)
+    @Column(name = "title",nullable = false,length = 255)
     private String title;
 
-    @NotBlank
-    @Column(nullable = false, columnDefinition = "text")
+    @Column(name = "content",nullable = false,length = 255)
     private String content;
 
-    @NotBlank
-    @Size(max = 30)
-    @Column(name = "reference_type", nullable = false, length = 30)
+    @Column(name = "referenceType",nullable = false,length = 30)
     private String referenceType;
 
-    @NotBlank
-    @Size(max = 36)
-    @Column(name = "reference_id", nullable = false, length = 36)
-    private String referenceId;
+    @Column(name = "referenceId",nullable = false,length = 36)
+    private String reference_id;
 
     @CreationTimestamp
-    @Column(name = "created_at", nullable = false, updatable = false,
-            columnDefinition = "timestamp with time zone")
+    @Column(name = "createdAt",nullable = false,updatable = false)
     private Instant createdAt;
+
+    public String getId() {
+        return id;
+    }
+
+    public void setId(String id) {
+        this.id = id;
+    }
+
+    public String getDedupeKey() {
+        return dedupeKey;
+    }
+
+    public void setDedupeKey(String dedupeKey) {
+        this.dedupeKey = dedupeKey;
+    }
+
+    public String getNotificationType() {
+        return NotificationType;
+    }
+
+    public void setNotificationType(String notificationType) {
+        NotificationType = notificationType;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public String getContent() {
+        return content;
+    }
+
+    public void setContent(String content) {
+        this.content = content;
+    }
+
+    public String getReferenceType() {
+        return referenceType;
+    }
+
+    public void setReferenceType(String referenceType) {
+        this.referenceType = referenceType;
+    }
+
+    public String getReference_id() {
+        return reference_id;
+    }
+
+    public void setReference_id(String reference_id) {
+        this.reference_id = reference_id;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(Instant createdAt) {
+        this.createdAt = createdAt;
+    }
 }
