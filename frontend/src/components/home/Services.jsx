@@ -9,7 +9,7 @@ export default function Services() {
     <section id="dich-vu" className="mx-auto max-w-6xl px-5 py-20">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <SectionTitle title="Bé cần gì, PawMew lo nấy">Từ vài tiếng bận việc tới cả tuần về quê.</SectionTitle>
-        <Link href="/dich-vu" className={button("white")}>
+        <Link href="/services" className={button("white")}>
           Tất cả dịch vụ →
         </Link>
       </div>
@@ -26,7 +26,7 @@ export default function Services() {
                   <p className="font-display text-xl font-bold">
                     Từ {formatVnd(amount)}/{unit}
                   </p>
-                  <Link href={`/dich-vu#${service.slug}`} aria-label={`Xem chi tiết ${service.name}`} className={button("white", "sm")}>
+                  <Link href={`/services#${service.slug}`} aria-label={`Xem chi tiết ${service.name}`} className={button("white", "sm")}>
                     Xem chi tiết
                   </Link>
                 </div>

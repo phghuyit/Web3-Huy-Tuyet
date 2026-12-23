@@ -166,7 +166,7 @@ export default function SitterFormProvider({ children }) {
         <OpenFlagWatcher ready={ready} user={user} openSitterForm={openSitterForm} />
       </Suspense>
       {open && user && (
-        <div className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-cocoa/50 p-3 sm:p-6" onMouseDown={(event) => event.target === event.currentTarget && close()}>
+        <div className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-[#2a2338]/40 backdrop-blur-[3px] p-3 sm:p-6" onMouseDown={(event) => event.target === event.currentTarget && close()}>
           <div role="dialog" aria-modal="true" aria-labelledby="sitter-form-title" className="modal-pop flex max-h-full w-full max-w-2xl flex-col overflow-hidden rounded-[28px] border-2 border-cocoa bg-white shadow-soft">
             <div className="relative shrink-0 border-b-2 border-cocoa bg-mint px-6 py-5 sm:px-8">
               <button type="button" aria-label="Đóng" onClick={close} className="absolute top-4 right-4 grid size-10 cursor-pointer place-items-center rounded-full border-2 border-cocoa bg-white font-extrabold">
