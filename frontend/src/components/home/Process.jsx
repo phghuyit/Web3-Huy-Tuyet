@@ -65,10 +65,10 @@ export default function Process() {
               <strong>Lưu ý:</strong> đặt lịch và thanh toán ngay trên PawMew để được giữ chỗ, bảo vệ tiền và hỗ trợ khi cần. Giao dịch bên ngoài sẽ không được hỗ trợ.
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
-              <Link href="/bao-mau" className={button("pink")}>
+              <Link href="/sitters" className={button("pink")}>
                 Tìm bảo mẫu
               </Link>
-              <Link href="/dich-vu" className={button("white")}>
+              <Link href="/services" className={button("white")}>
                 Xem các dịch vụ
               </Link>
             </div>

@@ -37,7 +37,7 @@ function ConfirmDelete({ pet, onCancel, onConfirm }) {
   }, [onCancel]);
 
   return (
-    <div className="modal-backdrop fixed inset-0 z-[60] flex items-center justify-center bg-cocoa/50 p-4" onMouseDown={(event) => event.target === event.currentTarget && onCancel()}>
+    <div className="modal-backdrop fixed inset-0 z-[60] flex items-center justify-center bg-[#2a2338]/40 backdrop-blur-[3px] p-4" onMouseDown={(event) => event.target === event.currentTarget && onCancel()}>
       <div role="alertdialog" aria-modal="true" aria-labelledby="del-title" aria-describedby="del-text" className="modal-pop w-full max-w-sm rounded-[28px] border-2 border-cocoa bg-white p-6 text-center shadow-soft">
         <span className="mx-auto grid size-14 place-items-center rounded-full border-2 border-cocoa bg-[#fde4e1]">
           <Icon name="close" className="size-7" />

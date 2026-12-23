@@ -1,64 +1,63 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect } from "react";
-import { button } from "@/components/ui/button";
+import { useState } from "react";
+import { PawLoader } from "@/components/ui/States";
+import { useSitterDashboard } from "@/lib/sitterDashboard";
 import { useSession } from "@/lib/session";
+import PendingRequests from "./overview/PendingRequests";
+import PerformanceCard from "./overview/PerformanceCard";
+import QuickActions from "./overview/QuickActions";
+import RecentNotifications from "./overview/RecentNotifications";
+import StatCards from "./overview/StatCards";
+import TodaySchedule from "./overview/TodaySchedule";
+import WelcomeBanner from "./overview/WelcomeBanner";
+import { btn } from "./overview/shared";
 
-// Các mục của khu bảo mẫu, bám theo mục 5.3 của báo cáo. Chưa có trang con.
-const SECTIONS = [
-  { title: "Đơn nhận được", text: "Xem hạng mục dịch vụ và địa chỉ, bấm Chấp nhận hoặc Từ chối.", color: "bg-peach" },
-  { title: "Lịch rảnh", text: "Mở lịch theo ngày, đặt sức chứa lưu trú và số ca theo lượt.", color: "bg-mint" },
-  { title: "Bảng giá của tôi", text: "Đặt giá riêng cho từng cặp Dịch vụ + Loài thú cưng.", color: "bg-lilac" },
-  { title: "Nhật ký chăm sóc", text: "Check-in, đăng ảnh nhật ký và check-out hoàn tất.", color: "bg-pink" },
-  { title: "Thu nhập", text: "Thu nhập ròng và trạng thái nhận lương.", color: "bg-peach" },
-  { title: "Hồ sơ và KYC", text: "Tiểu sử, ảnh không gian lưu trú, tài khoản nhận lương.", color: "bg-mint" },
-];
-
+// Trang Tổng quan của bảo mẫu.
+// Thứ tự ưu tiên: lời chào → số liệu → lịch hôm nay + đơn mới (cột chính) → thao tác nhanh, hồ sơ, thông báo (cột phụ)
 export default function SitterHome() {
-  const { user, ready, isSitter, mode, setMode } = useSession();
+  const { user } = useSession();
+  const { status, data, reload } = useSitterDashboard();
+  const [decided, setDecided] = useState({}); // đơn đã chấp nhận / từ chối trên giao diện
 
-  // Vào thẳng /sitter cũng được tính là đang ở chế độ Bảo mẫu
-  useEffect(() => {
-    if (ready && isSitter && mode !== "sitter") setMode("sitter");
-  }, [ready, isSitter, mode, setMode]);
+  // Chờ đọc phiên đăng nhập (tránh lệch giữa server và trình duyệt với phần phụ thuộc ngày giờ)
+  if (!user) return <div className="h-64" aria-hidden />;
 
-  if (!ready) return null;
+  if (status === "loading") return <PawLoader label="Đang tải trang tổng quan…" />;
 
-  if (!isSitter) {
+  if (status === "error") {
     return (
-      <section className="mx-auto max-w-xl rounded-[28px] border-2 border-cocoa bg-lilac p-8 text-center">
-        <h1 className="text-3xl font-extrabold">Khu vực dành cho bảo mẫu</h1>
-        <p className="mt-2">{user ? "Hồ sơ bảo mẫu của bạn chưa được duyệt." : "Hãy đăng nhập để tiếp tục."}</p>
-        <Link href={user ? "/" : "/login"} className={`${button("pink")} mt-5`}>
-          {user ? "Về trang chủ" : "Đăng nhập"}
-        </Link>
-      </section>
+      <div role="alert" className="mx-auto max-w-md rounded-[24px] bg-white p-8 text-center shadow-soft">
+        <p className="font-display text-xl font-bold">Chưa tải được dữ liệu</p>
+        <p className="mt-1 text-cocoa/80">Kiểm tra kết nối mạng rồi thử lại nhé.</p>
+        <button type="button" onClick={reload} className={`${btn("primary")} mt-4`}>
+          Thử lại
+        </button>
+      </div>
     );
   }
 
+  const { today, requests, stats, profileChecks } = data;
+  const pending = requests.filter((item) => !decided[item.id]).length;
+  const ongoing = today.filter((item) => item.status === "UPCOMING" || item.status === "IN_PROGRESS").length;
+  const nextSession = today.filter((item) => item.status === "UPCOMING").sort((a, b) => a.start.localeCompare(b.start))[0];
+
   return (
-    <>
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-[28px] border-2 border-cocoa bg-mint p-6 sm:p-8">
-        <div>
-          <h1 className="text-4xl font-extrabold">Khu bảo mẫu</h1>
-          <p className="mt-1">Chào {user.name}! Bạn đang ở chế độ Bảo mẫu.</p>
+    <div className="space-y-6">
+      <WelcomeBanner name={user.name} ongoing={ongoing} pending={pending} />
+      <StatCards stats={stats} nextSession={nextSession} />
+
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <div className="space-y-6">
+          <TodaySchedule items={today} />
+          <PendingRequests requests={requests} decided={decided} onDecide={(id, result) => setDecided((prev) => ({ ...prev, [id]: result }))} />
         </div>
-        <Link href="/" onClick={() => setMode("customer")} className={button("white", "sm")}>
-          Chuyển sang chế độ Khách
-        </Link>
-      </section>
-      <ul className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {SECTIONS.map((item) => (
-          <li key={item.title}>
-            <article className={`${item.color} h-full rounded-[28px] p-6`}>
-              <h2 className="text-xl font-bold">{item.title}</h2>
-              <p className="mt-1 text-cocoa/80">{item.text}</p>
-              <p className="mt-3 text-sm font-bold text-cocoa/60">Sắp có</p>
-            </article>
-          </li>
-        ))}
-      </ul>
-    </>
+        <div className="space-y-6">
+          <QuickActions />
+          <PerformanceCard stats={stats} checks={profileChecks} />
+          <RecentNotifications />
+        </div>
+      </div>
+    </div>
   );
 }

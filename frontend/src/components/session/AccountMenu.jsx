@@ -7,7 +7,7 @@ import Icon from "@/components/ui/Icon";
 import { OPEN_FORM_FLAG, useSitterForm } from "@/components/sitter/SitterFormProvider";
 import { useSession } from "@/lib/session";
 
-const ITEM = "flex w-full cursor-pointer items-center gap-2 rounded-2xl px-4 py-2.5 text-left font-bold hover:bg-peach";
+const ITEM = "flex w-full cursor-pointer items-center gap-2 rounded-2xl px-4 py-2.5 text-left font-bold hover:bg-lilac";
 
 // Menu xổ xuống ở tên người dùng: chuyển chế độ Khách / Bảo mẫu (khi đã được duyệt), hồ sơ, đăng xuất
 function UserMenu() {
@@ -56,16 +56,26 @@ function UserMenu() {
           {isSitter && (
             <>
               <p className="px-4 pt-1 pb-1 text-xs font-extrabold tracking-wide text-cocoa/60 uppercase">Chuyển chế độ</p>
-              {[["customer", "Chế độ Khách", "/"], ["sitter", "Chế độ Bảo mẫu", "/sitter"]].map(([key, label, href]) => (
-                <button key={key} type="button" role="menuitemradio" aria-checked={mode === key} onClick={() => choose(key, href)} className={`${ITEM} ${mode === key ? "bg-lilac" : ""}`}>
-                  <span className="grid size-5 place-items-center">{mode === key && <Icon name="check" className="size-4" />}</span>
-                  {label}
-                </button>
-              ))}
+              {/* Mục đang chọn có viền để không dính vào mục đang rê chuột (cả hai cùng nền tím) */}
+              <div className="space-y-1">
+                {[["customer", "Chế độ Khách", "/"], ["sitter", "Chế độ Bảo mẫu", "/sitter"]].map(([key, label, href]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={mode === key}
+                    onClick={() => choose(key, href)}
+                    className={`${ITEM} border-2 ${mode === key ? "border-cocoa/40 bg-lilac" : "border-transparent"}`}
+                  >
+                    <span className="grid size-5 place-items-center">{mode === key && <Icon name="check" className="size-4" />}</span>
+                    {label}
+                  </button>
+                ))}
+              </div>
               <hr className="my-2 border-cocoa/15" />
             </>
           )}
-          <Link href="/don-hang" role="menuitem" onClick={() => setOpen(false)} className={ITEM}>
+          <Link href="/orders" role="menuitem" onClick={() => setOpen(false)} className={ITEM}>
             <Icon name="calendar" className="size-5" />
             Đơn của tôi
           </Link>

@@ -34,7 +34,7 @@ export default function QuickBooking() {
       query.set("date", checkIn);
       query.set("endDate", checkOut);
     }
-    router.push(`/bao-mau?${query}`);
+    router.push(`/sitters?${query}`);
   };
 
   const count = checkIn && checkOut && checkOut > checkIn ? nights(checkIn, checkOut) : 0;
