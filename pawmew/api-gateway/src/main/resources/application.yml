@@ -12,11 +12,11 @@ spring:
             - id: booking-service
               uri: lb://booking-service
               predicates:
-                - Path=/api/bookings/**,/api/reviews/**
+                - Path=/api/bookings/**,/api/reviews/**,/api/schedule/**
             - id: identity-pet-service
               uri: lb://identity-pet-service
               predicates:
-                - Path=/api/identity-pet/**
+                - Path=/api/identity/**
 
             - id: notification-service
               uri: lb://notification-service
