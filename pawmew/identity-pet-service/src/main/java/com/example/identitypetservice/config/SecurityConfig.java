@@ -23,7 +23,7 @@ import javax.crypto.spec.SecretKeySpec;
 @EnableWebSecurity
 @EnableMethodSecurity
 public class SecurityConfig {
-private final String[] PUBLIC_POST_ENDPOINTS={"/api/identity/user/register","/auth/login","/auth/introspect"};
+private final String[] PUBLIC_POST_ENDPOINTS = {"/api/identity/user/register", "/api/identity/auth/login", "/api/identity/auth/introspect"};
 private final String[] PUBLIC_GET_ENDPOINTS={"/api/identity/sitter/profile/{sitterId}","/api/identity/sitter/services/{sitterId}"};
 
 @Value("${jwt.signer-key}")

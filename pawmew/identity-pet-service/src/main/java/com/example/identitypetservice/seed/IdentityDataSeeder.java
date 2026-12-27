@@ -1,15 +1,24 @@
 package com.example.identitypetservice.seed;
 
 import com.example.identitypetservice.enums.*;
+import com.example.identitypetservice.model.news.News;
+import com.example.identitypetservice.model.news.NewsCategory;
+import com.example.identitypetservice.model.news.NewsContent;
 import com.example.identitypetservice.model.pet.AnimalCategory;
 import com.example.identitypetservice.model.pet.Pet;
 import com.example.identitypetservice.model.sitter.SitterProfile;
 import com.example.identitypetservice.model.sitter.SitterService;
+import com.example.identitypetservice.model.user.Permission;
+import com.example.identitypetservice.model.user.Role;
 import com.example.identitypetservice.model.user.User;
+import com.example.identitypetservice.repository.news.NewsCategoryRepository;
+import com.example.identitypetservice.repository.news.NewsRepository;
 import com.example.identitypetservice.repository.pet.AnimalCategoryRepository;
 import com.example.identitypetservice.repository.pet.PetRepository;
 import com.example.identitypetservice.repository.sitter.SitterProfileRepository;
 import com.example.identitypetservice.repository.sitter.SitterServiceRepository;
+import com.example.identitypetservice.repository.user.PermissionRepository;
+import com.example.identitypetservice.repository.user.RoleRepository;
 import com.example.identitypetservice.repository.user.UserRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -18,7 +27,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,8 +35,10 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -41,18 +51,44 @@ import java.util.stream.Collectors;
 public class IdentityDataSeeder implements CommandLineRunner {
 
     UserRepository userRepository;
+    RoleRepository roleRepository;
+    PermissionRepository permissionRepository;
     AnimalCategoryRepository animalCategoryRepository;
     PetRepository petRepository;
     SitterProfileRepository sitterProfileRepository;
     SitterServiceRepository sitterServiceRepository;
-
-    PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+    NewsCategoryRepository newsCategoryRepository;
+    NewsRepository newsRepository;
+    PasswordEncoder passwordEncoder;
 
     @Override
     @Transactional
     public void run(String... args) {
-        if (userRepository.count() > 0) {
-            log.info("[SEEDER] Dữ liệu users đã tồn tại trong pawmew_identity_db — bỏ qua bước seed.");
+        Permission manageUsers = getOrCreatePermission("MANAGE_USERS", "Quản lý tài khoản người dùng");
+        Permission approveKyc = getOrCreatePermission("APPROVE_KYC", "Duyệt hồ sơ KYC bảo mẫu");
+        Permission manageNews = getOrCreatePermission("MANAGE_NEWS", "Quản lý bài viết tin tức");
+        Permission manageBookings = getOrCreatePermission("MANAGE_BOOKINGS", "Quản lý đơn đặt lịch");
+        Permission manageSchedule = getOrCreatePermission("MANAGE_SCHEDULE", "Quản lý lịch rảnh bảo mẫu");
+        Permission createBooking = getOrCreatePermission("CREATE_BOOKING", "Tạo đơn đặt lịch chăm sóc");
+
+        Role adminRole = getOrCreateRole(
+                UserRole.ADMIN.name(),
+                "Quản trị viên hệ thống",
+                Set.of(manageUsers, approveKyc, manageNews, manageBookings, manageSchedule, createBooking)
+        );
+        Role sitterRole = getOrCreateRole(
+                UserRole.PET_SITTER.name(),
+                "Bảo mẫu chăm sóc thú cưng",
+                Set.of(manageSchedule, manageBookings, createBooking)
+        );
+        Role customerRole = getOrCreateRole(
+                UserRole.CUSTOMER.name(),
+                "Khách hàng thuê chăm sóc thú cưng",
+                Set.of(createBooking)
+        );
+
+        if (userRepository.existsByEmailIgnoreCase("admin@pawmew.vn")) {
+            log.info("[SEEDER] Dữ liệu mẫu identity-pet-service đã tồn tại — bỏ qua bước seed.");
             return;
         }
 
@@ -73,17 +109,17 @@ public class IdentityDataSeeder implements CommandLineRunner {
         String demoPasswordHash = passwordEncoder.encode("123456");
 
         User admin = createUser("admin@pawmew.vn", demoPasswordHash, "Quản Trị Viên PawMew",
-                "0901000001", UserRole.ADMIN);
+                "0901000001", adminRole);
         User sitterLan = createUser("sitter.lan@pawmew.vn", demoPasswordHash, "Nguyễn Ngọc Lan",
-                "0902000001", UserRole.PET_SITTER);
+                "0902000001", sitterRole);
         User sitterMinh = createUser("sitter.minh@pawmew.vn", demoPasswordHash, "Trần Quang Minh",
-                "0902000002", UserRole.PET_SITTER);
+                "0902000002", sitterRole);
         User sitterHoa = createUser("sitter.hoa@pawmew.vn", demoPasswordHash, "Lê Thanh Hoa",
-                "0902000003", UserRole.PET_SITTER);
+                "0902000003", sitterRole);
         User customerHuy = createUser("customer.huy@pawmew.vn", demoPasswordHash, "Phạm Gia Huy",
-                "0903000001", UserRole.CUSTOMER);
+                "0903000001", customerRole);
         User customerLinh = createUser("customer.linh@pawmew.vn", demoPasswordHash, "Võ Mỹ Linh",
-                "0903000002", UserRole.CUSTOMER);
+                "0903000002", customerRole);
 
         userRepository.saveAllAndFlush(List.of(admin, sitterLan, sitterMinh, sitterHoa, customerHuy, customerLinh));
 
@@ -176,7 +212,71 @@ public class IdentityDataSeeder implements CommandLineRunner {
         );
         petRepository.saveAllAndFlush(pets);
 
-        log.info("[SEEDER] Nạp dữ liệu mẫu thành công: 4 danh mục, 6 users, 3 sitter profiles, 6 dịch vụ, 3 thú cưng.");
+        if (newsRepository.count() == 0) {
+            Map<String, NewsCategory> newsCategoriesBySlug = newsCategoryRepository.findAll().stream()
+                    .collect(Collectors.toMap(NewsCategory::getSlug, Function.identity(), (a, b) -> a));
+
+            NewsCategory careGuide = getOrCreateNewsCategory(newsCategoriesBySlug, "Cẩm nang chăm sóc",
+                    "cam-nang-cham-soc", "Hướng dẫn chăm sóc thú cưng hằng ngày", 1);
+            NewsCategory nutrition = getOrCreateNewsCategory(newsCategoriesBySlug, "Dinh dưỡng",
+                    "dinh-duong", "Kiến thức khẩu phần ăn cho thú cưng", 2);
+
+            News articleDog = createNews(
+                    "Hướng dẫn chuẩn bị trước khi gửi chó đi lưu trú",
+                    "huong-dan-chuan-bi-truoc-khi-gui-cho-di-luu-tru",
+                    "Danh sách kiểm tra ngắn gọn giúp bé chó thích nghi nhanh khi ở cùng bảo mẫu.",
+                    "https://cdn.pawmew.vn/news/dog-boarding-guide.jpg",
+                    true,
+                    now.minus(2, ChronoUnit.DAYS),
+                    careGuide,
+                    dog,
+                    admin,
+                    "<p>Hãy chuẩn bị sẵn thức ăn quen thuộc, sổ tiêm phòng và đồ chơi yêu thích của bé trước ngày bàn giao.</p>"
+            );
+            News articleCat = createNews(
+                    "Chế độ dinh dưỡng cân bằng cho mèo nuôi trong nhà",
+                    "che-do-dinh-duong-can-bang-cho-meo-nuoi-trong-nha",
+                    "Gợi ý tỷ lệ thức ăn ướt, hạt khô và lượng nước mỗi ngày cho mèo trưởng thành.",
+                    "https://cdn.pawmew.vn/news/cat-nutrition.jpg",
+                    false,
+                    now.minus(1, ChronoUnit.DAYS),
+                    nutrition,
+                    cat,
+                    admin,
+                    "<p>Mèo nuôi trong nhà cần bổ sung đủ nước sạch và kết hợp thức ăn ướt giàu protein để bảo vệ hệ tiết niệu.</p>"
+            );
+            newsRepository.saveAllAndFlush(List.of(articleDog, articleCat));
+        }
+
+        log.info("[SEEDER] Nạp dữ liệu mẫu thành công: 6 permissions, 3 roles, 4 danh mục, 6 users, 3 sitter profiles, 6 dịch vụ, 3 thú cưng, 2 bài viết.");
+    }
+
+    private Permission getOrCreatePermission(String name, String description) {
+        return permissionRepository.findById(name)
+                .orElseGet(() -> permissionRepository.save(Permission.builder()
+                        .name(name)
+                        .description(description)
+                        .build()));
+    }
+
+    private Role getOrCreateRole(String name, String description, Set<Permission> permissions) {
+        return roleRepository.findById(name)
+                .map(existing -> {
+                    if (existing.getPermissions() == null) {
+                        existing.setPermissions(new HashSet<>(permissions));
+                        return roleRepository.save(existing);
+                    }
+                    if (existing.getPermissions().isEmpty()) {
+                        existing.getPermissions().addAll(permissions);
+                        return roleRepository.save(existing);
+                    }
+                    return existing;
+                })
+                .orElseGet(() -> roleRepository.save(Role.builder()
+                        .name(name)
+                        .description(description)
+                        .permissions(new HashSet<>(permissions))
+                        .build()));
     }
 
     private AnimalCategory getOrCreateCategory(
@@ -195,12 +295,28 @@ public class IdentityDataSeeder implements CommandLineRunner {
         return animalCategoryRepository.saveAndFlush(c);
     }
 
-    private User createUser(String email, String passwordHash, String fullName, String phone, UserRole role) {
+    private NewsCategory getOrCreateNewsCategory(
+            Map<String, NewsCategory> existing, String name, String slug,
+            String description, int order) {
+        if (existing.containsKey(slug)) {
+            return existing.get(slug);
+        }
+        NewsCategory c = new NewsCategory();
+        c.setName(name);
+        c.setSlug(slug);
+        c.setDescription(description);
+        c.setDisplayOrder(order);
+        c.setIsActive(true);
+        return newsCategoryRepository.saveAndFlush(c);
+    }
+
+    private User createUser(String email, String passwordHash, String fullName, String phone, Role role) {
         User u = new User();
         u.setEmail(email);
         u.setPasswordHash(passwordHash);
         u.setFullName(fullName);
         u.setPhone(phone);
+        u.setRoles(new HashSet<>(Set.of(role)));
         u.setStatus(UserStatus.ACTIVE);
         return u;
     }
@@ -236,5 +352,29 @@ public class IdentityDataSeeder implements CommandLineRunner {
         p.setVaccinationStatus(vaccinationStatus);
         p.setMedicalNotes(medicalNotes);
         return p;
+    }
+
+    private News createNews(
+            String title, String slug, String summary, String thumbnailUrl,
+            boolean isFeatured, Instant publishedAt, NewsCategory newsCategory,
+            AnimalCategory animalCategory, User author, String contentHtml) {
+        News news = new News();
+        news.setTitle(title);
+        news.setSlug(slug);
+        news.setSummary(summary);
+        news.setThumbnailUrl(thumbnailUrl);
+        news.setStatus(NewsStatus.PUBLISHED);
+        news.setViewCount(120L);
+        news.setIsFeatured(isFeatured);
+        news.setPublishedAt(publishedAt);
+        news.setNewsCategory(newsCategory);
+        news.setAnimalCategory(animalCategory);
+        news.setAuthor(author);
+
+        NewsContent content = new NewsContent();
+        content.setContentHtml(contentHtml);
+        content.setNews(news);
+        news.setContent(content);
+        return news;
     }
 }
