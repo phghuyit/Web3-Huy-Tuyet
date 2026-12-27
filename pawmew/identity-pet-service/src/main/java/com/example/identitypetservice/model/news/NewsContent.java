@@ -31,8 +31,6 @@ public class NewsContent {
     @ColumnDefault("CURRENT_TIMESTAMP")
     private Instant updatedAt;
 
-    // ==================== RELATIONSHIPS ====================
-
     @OneToOne(fetch = FetchType.LAZY)
     @MapsId
     @JoinColumn(name = "news_id")

@@ -15,5 +15,4 @@ public class NewsCategoryService {
     NewsCategoryRepository newsCategoryRepository;
     NewsCategoryMapper newsCategoryMapper;
 
-    // TODO: Viết logic CRUD cho danh mục tin tức (NewsCategory)
 }

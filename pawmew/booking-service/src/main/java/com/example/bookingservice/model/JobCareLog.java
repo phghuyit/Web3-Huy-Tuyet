@@ -52,7 +52,6 @@ public class JobCareLog {
     @Column(name = "deleted_at", columnDefinition = "timestamp with time zone")
     private Instant deletedAt;
 
-    // ==================== RELATIONSHIPS ====================
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "booking_id", nullable = false)
     private Booking booking;

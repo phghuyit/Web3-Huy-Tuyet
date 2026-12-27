@@ -7,7 +7,7 @@ import java.util.Optional;
 
 public interface AuthenticationRepository extends JpaRepository<User, String> {
 
-    boolean existByEmail(String email);
+    boolean existsByEmail(String email);
 
     Optional<User> findByEmailIgnoreCase(String email);
 }

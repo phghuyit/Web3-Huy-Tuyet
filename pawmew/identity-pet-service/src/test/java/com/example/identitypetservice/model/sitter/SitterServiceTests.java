@@ -3,7 +3,6 @@ package com.example.identitypetservice.model.sitter;
 import com.example.identitypetservice.enums.ServiceType;
 import com.example.identitypetservice.model.pet.AnimalCategory;
 import com.example.identitypetservice.model.user.User;
-import com.example.identitypetservice.enums.UserRole;
 import org.hibernate.SessionFactory;
 import org.hibernate.cfg.Configuration;
 import org.hibernate.exception.ConstraintViolationException;
@@ -23,7 +22,6 @@ class SitterServiceTests {
             user.setEmail("sitter-service@example.com");
             user.setPasswordHash("test-only-hash");
             user.setFullName("Test sitter");
-            user.setRole(UserRole.PET_SITTER);
             session.persist(user);
 
             SitterProfile sitter = new SitterProfile();
@@ -68,7 +66,6 @@ class SitterServiceTests {
                     .setParameter("id", service.getId()).getSingleResult());
             transaction.commit();
 
-            // A non-boarding service must supply a duration, even when SQL bypasses Java validation.
             var invalidTransaction = session.beginTransaction();
             assertThrows(ConstraintViolationException.class, () -> session.createNativeMutationQuery(
                     "update sitter_services set duration_minutes = null where id = :id")

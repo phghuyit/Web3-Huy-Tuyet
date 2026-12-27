@@ -1,7 +1,5 @@
 package com.example.identitypetservice.dto.response.user;
 
-import java.time.Instant;
-import com.example.identitypetservice.enums.UserRole;
 import com.example.identitypetservice.enums.UserStatus;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -9,7 +7,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.FieldDefaults;
 
-/** Account details for the owner or authorized administrator; never includes a password. */
+import java.util.Set;
+
 @Getter
 @Setter
 @NoArgsConstructor
@@ -26,7 +25,7 @@ public class UserResponse {
 
     String phone;
 
-    UserRole role;
+    Set<String> roles;
 
     UserStatus status;
 }

@@ -2,6 +2,7 @@ package com.example.identitypetservice.exception;
 
 import com.example.identitypetservice.dto.request.ApiResponse;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -46,5 +47,15 @@ public class GlobalExceptionHandler {
                 .message(message)
                 .build();
         return ResponseEntity.status(ex.getStatusCode()).body(apiResponse);
+    }
+
+    @ExceptionHandler(value= AccessDeniedException.class)
+    ResponseEntity<ApiResponse<?>> handleAccessDenied(AccessDeniedException ex){
+        ErrorCode errorCode= ErrorCode.UNAUTHORIZED;
+        return ResponseEntity.status(errorCode.getStatusCode())
+                .body(ApiResponse.builder()
+                        .message(errorCode.getMessage())
+                        .code(errorCode.getCode())
+                        .build());
     }
 }

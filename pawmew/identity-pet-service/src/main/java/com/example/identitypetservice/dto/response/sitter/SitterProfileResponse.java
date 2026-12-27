@@ -1,7 +1,5 @@
 package com.example.identitypetservice.dto.response.sitter;
 
-import java.util.List;
-import java.math.BigDecimal;
 import com.example.identitypetservice.enums.KycStatus;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -9,7 +7,9 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.FieldDefaults;
 
-/** Public profile; excludes detailed address, KYC documents and bank information. */
+import java.math.BigDecimal;
+import java.util.List;
+
 @Getter
 @Setter
 @NoArgsConstructor

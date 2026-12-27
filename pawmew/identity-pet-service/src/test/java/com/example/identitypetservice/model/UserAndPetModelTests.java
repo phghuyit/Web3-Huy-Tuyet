@@ -1,10 +1,8 @@
 package com.example.identitypetservice.model;
 
-import com.example.identitypetservice.model.user.User;
-
 import com.example.identitypetservice.model.pet.AnimalCategory;
 import com.example.identitypetservice.model.pet.Pet;
-
+import com.example.identitypetservice.model.user.User;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
@@ -99,7 +97,6 @@ class UserAndPetModelTests {
         configuration.getProperties().put(
                 "jakarta.persistence.schema-generation.scripts.create-target", ddl);
 
-        // Generate actual Hibernate DDL without connecting to the local database.
         try (var factory = configuration.buildSessionFactory()) {
             assertNotNull(factory.getMetamodel().entity(Pet.class));
         }
@@ -113,7 +110,6 @@ class UserAndPetModelTests {
         assertTrue(schema.contains("timestamp with time zone"), schema);
         assertTrue(schema.contains("foreign key (owner_id) references users"), schema);
         assertTrue(schema.contains("foreign key (animal_category_id) references animal_categories"), schema);
-        // Unconditional uniqueness would prevent reusing a deleted account's details.
         assertFalse(schema.contains("unique (email)"), schema);
         assertFalse(schema.contains("unique (phone)"), schema);
         assertTrue(schema.contains("weight_kg > 0"), schema);

@@ -1,15 +1,16 @@
 package com.example.identitypetservice.dto.request.pet;
 
-import jakarta.validation.constraints.*;
-import java.time.LocalDate;
-import java.math.BigDecimal;
 import com.example.identitypetservice.enums.PetGender;
 import com.example.identitypetservice.enums.VaccinationStatus;
+import jakarta.validation.constraints.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.FieldDefaults;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
 
 @Getter
 @Setter

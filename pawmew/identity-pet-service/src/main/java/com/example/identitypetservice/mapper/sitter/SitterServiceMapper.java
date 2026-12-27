@@ -4,43 +4,31 @@ import com.example.identitypetservice.dto.request.sitter.SitterServiceCreateRequ
 import com.example.identitypetservice.dto.request.sitter.SitterServiceUpdateRequest;
 import com.example.identitypetservice.dto.response.sitter.SitterServiceResponse;
 import com.example.identitypetservice.model.sitter.SitterService;
-import org.springframework.stereotype.Component;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
 
-@Component
-public class SitterServiceMapper {
+@Mapper(componentModel = "spring")
+public interface SitterServiceMapper {
 
-    public SitterService toEntity(SitterServiceCreateRequest request) {
-        SitterService entity = new SitterService();
-        entity.setServiceType(request.getServiceType());
-        entity.setBasePrice(request.getBasePrice());
-        entity.setDurationMinutes(request.getDurationMinutes());
-        entity.setMaxPetWeightKg(request.getMaxPetWeightKg());
-        entity.setDescription(request.getDescription());
-        entity.setIsActive(request.getIsActive());
-        return entity;
-    }
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "sitter", ignore = true)
+    @Mapping(target = "animalCategory", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "deletedAt", ignore = true)
+    SitterService toEntity(SitterServiceCreateRequest request);
 
-    public void updateEntity(SitterServiceUpdateRequest request, SitterService entity) {
-        entity.setServiceType(request.getServiceType());
-        entity.setBasePrice(request.getBasePrice());
-        entity.setDurationMinutes(request.getDurationMinutes());
-        entity.setMaxPetWeightKg(request.getMaxPetWeightKg());
-        entity.setDescription(request.getDescription());
-        entity.setIsActive(request.getIsActive());
-    }
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "sitter", ignore = true)
+    @Mapping(target = "animalCategory", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "deletedAt", ignore = true)
+    void updateEntity(SitterServiceUpdateRequest request, @MappingTarget SitterService entity);
 
-    public SitterServiceResponse toResponse(SitterService entity) {
-        SitterServiceResponse response = new SitterServiceResponse();
-        response.setId(entity.getId());
-        response.setServiceType(entity.getServiceType());
-        response.setBasePrice(entity.getBasePrice());
-        response.setDurationMinutes(entity.getDurationMinutes());
-        response.setMaxPetWeightKg(entity.getMaxPetWeightKg());
-        response.setDescription(entity.getDescription());
-        response.setIsActive(entity.getIsActive());
-        response.setSitterId(entity.getSitter().getUserId());
-        response.setAnimalCategoryId(entity.getAnimalCategory().getId());
-        response.setAnimalCategoryName(entity.getAnimalCategory().getName());
-        return response;
-    }
+    @Mapping(source = "sitter.userId", target = "sitterId")
+    @Mapping(source = "animalCategory.id", target = "animalCategoryId")
+    @Mapping(source = "animalCategory.name", target = "animalCategoryName")
+    SitterServiceResponse toResponse(SitterService entity);
 }

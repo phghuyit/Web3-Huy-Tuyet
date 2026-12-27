@@ -4,6 +4,8 @@ import com.example.bookingservice.dto.request.review.ReviewCreationRequest;
 import com.example.bookingservice.dto.request.review.UpdateReviewCustomerRequest;
 import com.example.bookingservice.dto.request.review.UpdateReviewReplyRequest;
 import com.example.bookingservice.dto.response.ReviewResponse;
+import com.example.bookingservice.exception.AppException;
+import com.example.bookingservice.exception.ErrorCode;
 import com.example.bookingservice.mapper.ReviewMapper;
 import com.example.bookingservice.model.Booking;
 import com.example.bookingservice.model.Review;
@@ -30,9 +32,9 @@ public class ReviewService {
     @Transactional
     public ReviewResponse createReviewRequest(ReviewCreationRequest request) {
         Booking booking = bookingRepository.findById(request.bookingId())
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy booking đang đánh giá!"));
+                .orElseThrow(() -> new AppException(ErrorCode.BOOKING_NOT_FOUND));
         if (reviewRepository.existsByBookingId(booking.getId())) {
-            throw new RuntimeException("Booking này đã được đánh giá");
+            throw new AppException(ErrorCode.REVIEW_EXISTED);
         }
 
         Review review = reviewMapper.toReview(request);
@@ -50,7 +52,7 @@ public class ReviewService {
 
     public ReviewResponse getReviewById(String reviewId) {
         Review review = reviewRepository.findById(reviewId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy review có id: " + reviewId));
+                .orElseThrow(() -> new AppException(ErrorCode.REVIEW_NOT_FOUND));
         return reviewMapper.toReviewResponse(review);
     }
 
@@ -79,6 +81,6 @@ public class ReviewService {
 
     private Review findReviewById(String id) {
         return reviewRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy đánh giá"));
+                .orElseThrow(() -> new AppException(ErrorCode.REVIEW_NOT_FOUND));
     }
 }

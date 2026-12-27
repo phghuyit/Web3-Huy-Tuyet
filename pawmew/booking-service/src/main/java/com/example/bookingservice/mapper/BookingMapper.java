@@ -1,6 +1,5 @@
 package com.example.bookingservice.mapper;
 
-import com.example.bookingservice.dto.request.booking.BookingCreationRequest;
 import com.example.bookingservice.dto.response.BookingResponse;
 import com.example.bookingservice.model.Booking;
 import org.mapstruct.Mapper;

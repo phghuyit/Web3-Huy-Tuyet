@@ -3,6 +3,8 @@ package com.example.bookingservice.service;
 import com.example.bookingservice.dto.request.schedule.SitterScheduleCreationRequest;
 import com.example.bookingservice.dto.request.schedule.SitterScheduleUpdateRequest;
 import com.example.bookingservice.dto.response.SitterScheduleResponse;
+import com.example.bookingservice.exception.AppException;
+import com.example.bookingservice.exception.ErrorCode;
 import com.example.bookingservice.mapper.SitterScheduleMapper;
 import com.example.bookingservice.model.SitterSchedule;
 import com.example.bookingservice.repository.SitterScheduleRepository;
@@ -25,22 +27,16 @@ public class SitterScheduleService {
     SitterScheduleRepository sitterScheduleRepository;
     SitterScheduleMapper sitterScheduleMapper;
 
-    // TODO: Viết logic kiểm tra chồng chéo khung giờ (Time Overlap: startA < endB && startB < endA)
-
-    // TODO: Viết logic truy vấn lịch rảnh theo khoảng ngày/giờ trong tuần hoặc tháng
-
-    // TODO: Viết logic chống đặt trùng lịch cùng lúc (Concurrency) với @Transactional,
-    //       @Version trên SitterSchedule hoặc @Lock(LockModeType.PESSIMISTIC_WRITE) ở Repository
     @Transactional
     public SitterScheduleResponse createSitterSchedule(@NotNull @Valid SitterScheduleCreationRequest request) {
         if (!sitterScheduleRepository.existsBySitterIdAndWorkDate(request.sitterId(), request.workDate())) {
             if (request.visitCapacity() + request.boardingCapacity() <= 0) {
-                throw new IllegalArgumentException("Trường nhập khả năng nhận dịch vụ không hợp lệ.");
+                throw new AppException(ErrorCode.SCHEDULE_CAPACITY_INVALID);
             }
             SitterSchedule sitterSchedule = sitterScheduleMapper.toSitterSchedule(request);
             return sitterScheduleMapper.toSitterScheduleResponse(sitterScheduleRepository.save(sitterSchedule));
         } else {
-            throw new RuntimeException("Lịch rảnh đã tồn tại.");
+            throw new AppException(ErrorCode.SCHEDULE_EXISTED);
         }
     }
 
@@ -50,9 +46,7 @@ public class SitterScheduleService {
             String scheduleId
     ) {
         SitterSchedule sitterSchedule = sitterScheduleRepository.findById(scheduleId)
-                .orElseThrow(() -> new RuntimeException(
-                        "Không tìm thấy lịch rảnh: " + scheduleId + ". Vui lòng kiểm tra lại."
-                ));
+                .orElseThrow(() -> new AppException(ErrorCode.SCHEDULE_NOT_FOUND));
         int newVisit = request.visitCapacity() != null
                 ? request.visitCapacity()
                 : sitterSchedule.getVisitCapacity();
@@ -63,7 +57,7 @@ public class SitterScheduleService {
         if (newVisit < sitterSchedule.getVisitBooked()
                 || newBoarding < sitterSchedule.getBoardingBooked()
                 || (newVisit + newBoarding) <= 0) {
-            throw new IllegalArgumentException("Trường cập nhật khả năng nhận dịch vụ không hợp lệ.");
+            throw new AppException(ErrorCode.SCHEDULE_CAPACITY_INVALID);
         }
         sitterScheduleMapper.updateSitterSchedule(sitterSchedule, request);
         return sitterScheduleMapper.toSitterScheduleResponse(sitterScheduleRepository.save(sitterSchedule));
@@ -72,16 +66,16 @@ public class SitterScheduleService {
     @Transactional
     public void deleteByIdSitterSchedule(String scheduleId) {
         SitterSchedule sitterSchedule = sitterScheduleRepository.findById(scheduleId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy lịch rảnh cần xóa."));
+                .orElseThrow(() -> new AppException(ErrorCode.SCHEDULE_NOT_FOUND));
         if (sitterSchedule.getBoardingBooked() > 0 || sitterSchedule.getVisitBooked() > 0) {
-            throw new RuntimeException("Không thể xóa lịch rảnh đã có khách đặt.");
+            throw new AppException(ErrorCode.SCHEDULE_HAS_BOOKINGS);
         }
         sitterScheduleRepository.delete(sitterSchedule);
     }
 
     public List<SitterScheduleResponse> getSitterScheduleD2D(String sitterId, LocalDate from, LocalDate to) {
         if (from.isAfter(to)) {
-            throw new IllegalArgumentException("Ngày bắt đầu tìm kiếm không được sau ngày kết thúc.");
+            throw new AppException(ErrorCode.SCHEDULE_DATE_RANGE_INVALID);
         }
         return sitterScheduleMapper.toListSitterScheduleResponse(
                 sitterScheduleRepository.findBySitterIdAndWorkDateBetweenOrderByWorkDateAsc(sitterId, from, to)

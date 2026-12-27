@@ -1,12 +1,13 @@
 package com.example.identitypetservice.dto.response.sitter;
 
-import java.math.BigDecimal;
 import com.example.identitypetservice.enums.ServiceType;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.FieldDefaults;
+
+import java.math.BigDecimal;
 
 @Getter
 @Setter

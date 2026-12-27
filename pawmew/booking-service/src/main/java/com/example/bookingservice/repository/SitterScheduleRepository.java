@@ -14,16 +14,12 @@ public interface SitterScheduleRepository extends JpaRepository<SitterSchedule, 
 
     SitterSchedule findBySitterIdAndWorkDate(String sitterId, LocalDate workDate);
 
-    // TODO: Thêm các query tìm lịch theo khoảng ngày/giờ
-    //       (ví dụ: ...Between(...), ...GreaterThanEqualAnd...LessThanEqual(...), hoặc @Query JPQL)
     List<SitterSchedule> findBySitterIdAndWorkDateBetweenOrderByWorkDateAsc(
             String sitterId,
             LocalDate from,
             LocalDate to
     );
 
-    // TODO: Thêm query có khóa bi quan @Lock(LockModeType.PESSIMISTIC_WRITE)
-    //       để chống đặt trùng lịch cùng lúc (Concurrency)
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     List<SitterSchedule> findForUpdateBySitterIdAndWorkDateBetweenOrderByWorkDateAsc(
             String sitterId,

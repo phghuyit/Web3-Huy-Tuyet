@@ -1,15 +1,16 @@
 package com.example.identitypetservice.seed;
 
 import com.example.identitypetservice.enums.*;
-import com.example.identitypetservice.model.user.User;
 import com.example.identitypetservice.model.pet.AnimalCategory;
 import com.example.identitypetservice.model.pet.Pet;
 import com.example.identitypetservice.model.sitter.SitterProfile;
 import com.example.identitypetservice.model.sitter.SitterService;
-import com.example.identitypetservice.repository.pet.*;
-import com.example.identitypetservice.repository.news.*;
-import com.example.identitypetservice.repository.sitter.*;
-import com.example.identitypetservice.repository.user.*;
+import com.example.identitypetservice.model.user.User;
+import com.example.identitypetservice.repository.pet.AnimalCategoryRepository;
+import com.example.identitypetservice.repository.pet.PetRepository;
+import com.example.identitypetservice.repository.sitter.SitterProfileRepository;
+import com.example.identitypetservice.repository.sitter.SitterServiceRepository;
+import com.example.identitypetservice.repository.user.UserRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -57,7 +58,6 @@ public class IdentityDataSeeder implements CommandLineRunner {
 
         log.info("[SEEDER] Bắt đầu nạp dữ liệu mẫu cho identity-pet-service...");
 
-        // 1. Lấy các Animal Categories đã được Flyway V1__init.sql nạp sẵn (hoặc tạo mới nếu chưa có)
         Map<String, AnimalCategory> categoriesBySlug = animalCategoryRepository.findAll().stream()
                 .collect(Collectors.toMap(AnimalCategory::getSlug, Function.identity(), (a, b) -> a));
 
@@ -70,7 +70,6 @@ public class IdentityDataSeeder implements CommandLineRunner {
         getOrCreateCategory(categoriesBySlug, "Hamster", "hamster",
                 "https://cdn.pawmew.vn/icons/hamster.png", "Chuột Hamster và thú nhỏ", 4);
 
-        // 2. Seed Users (Mật khẩu chung cho tất cả tài khoản demo: 123456)
         String demoPasswordHash = passwordEncoder.encode("123456");
 
         User admin = createUser("admin@pawmew.vn", demoPasswordHash, "Quản Trị Viên PawMew",
@@ -88,7 +87,6 @@ public class IdentityDataSeeder implements CommandLineRunner {
 
         userRepository.saveAllAndFlush(List.of(admin, sitterLan, sitterMinh, sitterHoa, customerHuy, customerLinh));
 
-        // 3. Seed Sitter Profiles
         Instant now = Instant.now();
 
         SitterProfile profileLan = new SitterProfile();
@@ -149,7 +147,6 @@ public class IdentityDataSeeder implements CommandLineRunner {
 
         sitterProfileRepository.saveAllAndFlush(List.of(profileLan, profileMinh, profileHoa));
 
-        // 4. Seed Sitter Services
         List<SitterService> services = List.of(
                 createSitterService(profileLan, dog, ServiceType.BOARDING, 250_000L, null,
                         new BigDecimal("25.00"), "Lưu trú qua đêm tại nhà có sân chơi, 2 bữa ăn/ngày."),
@@ -166,7 +163,6 @@ public class IdentityDataSeeder implements CommandLineRunner {
         );
         sitterServiceRepository.saveAllAndFlush(services);
 
-        // 5. Seed Pets
         List<Pet> pets = List.of(
                 createPet(customerHuy, dog, "Milo", "Corgi", PetGender.MALE, true,
                         LocalDate.of(2023, 5, 15), new BigDecimal("12.50"),
@@ -205,7 +201,6 @@ public class IdentityDataSeeder implements CommandLineRunner {
         u.setPasswordHash(passwordHash);
         u.setFullName(fullName);
         u.setPhone(phone);
-        u.setRole(role);
         u.setStatus(UserStatus.ACTIVE);
         return u;
     }

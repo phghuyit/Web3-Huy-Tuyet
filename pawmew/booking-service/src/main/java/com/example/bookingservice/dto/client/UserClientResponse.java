@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
 import java.time.Instant;
+import java.util.Set;
 
 @Data
 @NoArgsConstructor
@@ -21,7 +22,7 @@ public class UserClientResponse {
 
     String phone;
 
-    String role;
+    Set<String> roles;
 
     String status;
 

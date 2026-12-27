@@ -1,11 +1,12 @@
 package com.example.identitypetservice.service.user;
 
-import com.example.identitypetservice.dto.request.auth.IntrospectRequest;
 import com.example.identitypetservice.dto.request.auth.AuthenticationRequest;
+import com.example.identitypetservice.dto.request.auth.IntrospectRequest;
 import com.example.identitypetservice.dto.response.auth.IntrospectResponse;
 import com.example.identitypetservice.dto.response.user.AuthenticationResponse;
 import com.example.identitypetservice.exception.AppException;
 import com.example.identitypetservice.exception.ErrorCode;
+import com.example.identitypetservice.model.user.User;
 import com.example.identitypetservice.repository.user.UserRepository;
 import com.nimbusds.jose.*;
 import com.nimbusds.jose.crypto.MACSigner;
@@ -16,14 +17,15 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.NonFinal;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.util.CollectionUtils;
 
 import java.text.ParseException;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
+import java.util.StringJoiner;
 
 @Service
 @RequiredArgsConstructor
@@ -34,7 +36,7 @@ public class AuthenticationService {
     @NonFinal
     @org.springframework.beans.factory.annotation.Value("${jwt.signer-key}")
     protected String SIGNER_KEY;
-    PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(10);
+    PasswordEncoder passwordEncoder ;
 
     public AuthenticationResponse authenticate(AuthenticationRequest request) {
         var user = userRepository.findByEmailIgnoreCase(request.getEmail())
@@ -43,7 +45,7 @@ public class AuthenticationService {
 
         boolean authenticated=passwordEncoder.matches(request.getPassword(), user.getPasswordHash());
         if(!authenticated) throw new AppException(ErrorCode.UNAUTHENTICATED);
-        var token= generateToken(user.getId());
+        var token= generateToken(user);
         return AuthenticationResponse.builder().token(token).authenticated(true).build();
     }
 
@@ -62,21 +64,21 @@ public class AuthenticationService {
                     .build();
 
         } catch (JOSEException e) {
-            throw new RuntimeException("Khoi tao khoa xac thuc that bai",e);
+            throw new AppException(ErrorCode.TOKEN_VERIFIER_INIT_FAILED, e);
         } catch (ParseException ex) {
-            throw new RuntimeException("Parse token that bai.",ex);
+            throw new AppException(ErrorCode.TOKEN_INVALID, ex);
         }
 
     }
 
-    private String generateToken(String userUuid){
+    private String generateToken(User user){
         JWSHeader header=new JWSHeader(JWSAlgorithm.HS512);
 
         JWTClaimsSet jwtClaimsSet = new JWTClaimsSet.Builder()
-                .subject(userUuid)
+                .subject(user.getId())
                 .issuer("pawmew.com")
                 .issueTime(new Date()).expirationTime(Date.from(Instant.now().plus(1, ChronoUnit.DAYS)))
-                .claim("CustomClaim","custom")
+                .claim("scope",buildScope(user))
                 .build();
         Payload payload = new Payload(jwtClaimsSet.toJSONObject());
 
@@ -86,8 +88,18 @@ public class AuthenticationService {
             jwsObject.sign(new MACSigner(SIGNER_KEY.getBytes()));
             return jwsObject.serialize();
         } catch (JOSEException e) {
-            throw new RuntimeException("Tao token that bai",e);
+            throw new AppException(ErrorCode.TOKEN_GENERATION_FAILED, e);
         }
 
+    }
+
+    private String buildScope(User user){
+        StringJoiner stringJoiner=new StringJoiner(" ");
+        if(!CollectionUtils.isEmpty(user.getRoles())){
+            for(var role: user.getRoles()){
+                stringJoiner.add(role.getName());
+            }
+        }
+        return stringJoiner.toString();
     }
 }

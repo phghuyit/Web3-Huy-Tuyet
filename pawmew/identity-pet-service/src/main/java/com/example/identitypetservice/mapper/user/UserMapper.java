@@ -2,39 +2,38 @@ package com.example.identitypetservice.mapper.user;
 
 import com.example.identitypetservice.dto.request.user.UserCreateRequest;
 import com.example.identitypetservice.dto.request.user.UserUpdateRequest;
+import com.example.identitypetservice.dto.response.user.AdminUserResponse;
 import com.example.identitypetservice.dto.response.user.UserResponse;
 import com.example.identitypetservice.model.user.User;
-import org.springframework.stereotype.Component;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
 
-@Component
-public class UserMapper {
+@Mapper(componentModel = "spring")
+public interface UserMapper {
 
-    public User toEntity(UserCreateRequest request) {
-        User entity = new User();
-        entity.setEmail(request.getEmail());
-        entity.setFullName(request.getFullName());
-        entity.setAvatarUrl(request.getAvatarUrl());
-        entity.setPhone(request.getPhone());
-        return entity;
-    }
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "passwordHash", ignore = true)
+    @Mapping(target = "roles", ignore = true)
+    @Mapping(target = "status", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "deletedAt", ignore = true)
+    User toEntity(UserCreateRequest request);
 
-    public void updateEntity(UserUpdateRequest request, User entity) {
-        entity.setFullName(request.getFullName());
-        entity.setAvatarUrl(request.getAvatarUrl());
-        entity.setPhone(request.getPhone());
-    }
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "email", ignore = true)
+    @Mapping(target = "passwordHash", ignore = true)
+    @Mapping(target = "roles", ignore = true)
+    @Mapping(target = "status", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "deletedAt", ignore = true)
+    void updateEntity(UserUpdateRequest request, @MappingTarget User entity);
 
-    public UserResponse toResponse(User entity) {
-        UserResponse response = new UserResponse();
-        response.setId(entity.getId());
-        response.setEmail(entity.getEmail());
-        response.setFullName(entity.getFullName());
-        response.setAvatarUrl(entity.getAvatarUrl());
-        response.setPhone(entity.getPhone());
-        response.setRole(entity.getRole());
-        response.setStatus(entity.getStatus());
-        response.setCreatedAt(entity.getCreatedAt());
-        response.setUpdatedAt(entity.getUpdatedAt());
-        return response;
-    }
+    @Mapping(target = "roles", ignore = true)
+    UserResponse toResponse(User entity);
+
+    @Mapping(target = "roles", ignore = true)
+    AdminUserResponse toAdminResponse(User entity);
 }

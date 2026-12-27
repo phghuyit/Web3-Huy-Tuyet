@@ -2,6 +2,8 @@ package com.example.bookingservice.model;
 
 import com.example.bookingservice.enums.ServiceLocation;
 import com.example.bookingservice.enums.ServiceType;
+import com.example.bookingservice.exception.AppException;
+import com.example.bookingservice.exception.ErrorCode;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -9,8 +11,6 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.annotations.UpdateTimestamp;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -81,22 +81,16 @@ public class SitterSchedule {
 
     public void reserveSlot(ServiceType type, int amount) {
         if (!Boolean.TRUE.equals(this.isAvailable)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Lịch rảnh không khả dụng.");
+            throw new AppException(ErrorCode.SCHEDULE_UNAVAILABLE);
         }
         if (type.getDefaultLocation() == ServiceLocation.SITTER_HOME) {
             if (this.boardingBooked + amount >= this.boardingCapacity) {
-                throw new ResponseStatusException(
-                        HttpStatus.CONFLICT,
-                        "Không còn khả năng nhận dịch vụ tại nhà."
-                );
+                throw new AppException(ErrorCode.SCHEDULE_BOARDING_FULL);
             }
             this.setBoardingBooked(this.getBoardingBooked() + amount);
         } else {
             if (this.visitBooked + amount >= this.visitCapacity) {
-                throw new ResponseStatusException(
-                        HttpStatus.CONFLICT,
-                        "Không còn khả năng nhận dịch vụ đến tận nơi."
-                );
+                throw new AppException(ErrorCode.SCHEDULE_VISIT_FULL);
             }
             this.setVisitBooked(this.getVisitBooked() + amount);
         }
