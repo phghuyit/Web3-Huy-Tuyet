@@ -1,22 +1,17 @@
 package com.example.identitypetservice.model.user;
 
-import com.example.identitypetservice.enums.UserRole;
 import com.example.identitypetservice.enums.UserStatus;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-import org.hibernate.annotations.ColumnDefault;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.SQLDelete;
-import org.hibernate.annotations.SQLRestriction;
-import org.hibernate.annotations.UpdateTimestamp;
+import lombok.*;
+import lombok.experimental.FieldDefaults;
+import org.hibernate.annotations.*;
 
 import java.time.Instant;
+import java.util.Set;
 
 @Entity
 
@@ -26,60 +21,61 @@ import java.time.Instant;
 @Getter
 @Setter
 @NoArgsConstructor
+@AllArgsConstructor
+@Builder
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class User {
 
     @Id
     @Column(length = 36)
     @GeneratedValue(strategy = GenerationType.UUID)
-    private String id;
+    String id;
 
     @NotBlank
     @Email
     @Size(max = 255)
     @Column(nullable = false, length = 255)
-    private String email;
+    String email;
 
     @NotBlank
     @Size(max = 255)
     @Column(name = "password_hash", nullable = false, length = 255)
-    private String passwordHash;
+    String passwordHash;
 
     @NotBlank
     @Size(max = 150)
     @Column(name = "full_name", nullable = false, length = 150)
-    private String fullName;
+    String fullName;
 
     @Size(max = 500)
     @Column(name = "avatar_url", length = 500)
-    private String avatarUrl;
+    String avatarUrl;
 
     @Size(max = 20)
     @Column(length = 20)
-    private String phone;
+    String phone;
+
+    @ManyToMany
+    Set<Role> roles;
 
     @NotNull
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
-    @ColumnDefault("'CUSTOMER'")
-    private UserRole role = UserRole.CUSTOMER;
-
-    @NotNull
+    @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     @ColumnDefault("'ACTIVE'")
-    private UserStatus status = UserStatus.ACTIVE;
+    UserStatus status = UserStatus.ACTIVE;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false,
             columnDefinition = "timestamp with time zone")
     @ColumnDefault("CURRENT_TIMESTAMP")
-    private Instant createdAt;
+    Instant createdAt;
 
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false, columnDefinition = "timestamp with time zone")
     @ColumnDefault("CURRENT_TIMESTAMP")
-    private Instant updatedAt;
+    Instant updatedAt;
 
     @Column(name = "deleted_at", columnDefinition = "timestamp with time zone")
-    private Instant deletedAt;
+    Instant deletedAt;
 }

@@ -1,8 +1,8 @@
 package com.example.identitypetservice.model.sitter;
 
 import com.example.identitypetservice.enums.KycStatus;
-import com.example.identitypetservice.model.user.User;
 import com.example.identitypetservice.enums.UserRole;
+import com.example.identitypetservice.model.user.User;
 import org.hibernate.cfg.Configuration;
 import org.junit.jupiter.api.Test;
 
@@ -62,7 +62,6 @@ class SitterProfileTests {
         user.setEmail(email);
         user.setPasswordHash("test-only-hash");
         user.setFullName("Test user");
-        user.setRole(role);
         return user;
     }
 }

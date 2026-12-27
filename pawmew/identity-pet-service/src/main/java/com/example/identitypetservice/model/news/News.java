@@ -1,9 +1,10 @@
 package com.example.identitypetservice.model.news;
 
 import com.example.identitypetservice.enums.NewsStatus;
-import com.example.identitypetservice.model.user.User;
 import com.example.identitypetservice.model.pet.AnimalCategory;
+import com.example.identitypetservice.model.user.User;
 import jakarta.persistence.*;
+import jakarta.persistence.CascadeType;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -11,11 +12,7 @@ import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.ColumnDefault;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.SQLDelete;
-import org.hibernate.annotations.SQLRestriction;
-import org.hibernate.annotations.UpdateTimestamp;
+import org.hibernate.annotations.*;
 
 import java.time.Instant;
 
@@ -85,8 +82,6 @@ public class News {
 
     @Column(name = "deleted_at", columnDefinition = "timestamp with time zone")
     private Instant deletedAt;
-
-    // ==================== RELATIONSHIPS ====================
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "news_category_id", nullable = false)

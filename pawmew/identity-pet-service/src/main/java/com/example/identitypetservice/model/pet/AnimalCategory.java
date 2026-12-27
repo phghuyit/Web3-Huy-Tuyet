@@ -9,8 +9,6 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
 
-
-
 @Entity
 @Table(name = "animal_categories")
 @Getter
@@ -43,7 +41,7 @@ public class AnimalCategory {
     @NotNull
     @Column(name = "display_order", nullable = false)
     @ColumnDefault("0")
-    private Integer displayOrder = 0; //thứ tự hiển thị loài trên giao diện ví dụ :chó=1,mèo=2,...
+    private Integer displayOrder = 0;
 
     @NotNull
     @Column(name = "is_active", nullable = false)

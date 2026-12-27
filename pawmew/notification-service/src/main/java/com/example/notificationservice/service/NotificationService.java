@@ -2,6 +2,8 @@ package com.example.notificationservice.service;
 
 import com.example.notificationservice.dto.request.NotificationCreationRequest;
 import com.example.notificationservice.dto.request.NotificationUpdateRequest;
+import com.example.notificationservice.exception.AppException;
+import com.example.notificationservice.exception.ErrorCode;
 import com.example.notificationservice.model.Notifications;
 import com.example.notificationservice.repository.NotificationRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,7 +35,8 @@ public class NotificationService {
     }
 
     public Notifications getNotification(String id){
-        return notificationRepository.findById(id).orElseThrow(() -> new RuntimeException("Notification not found"));
+        return notificationRepository.findById(id)
+                .orElseThrow(() -> new AppException(ErrorCode.NOTIFICATION_NOT_FOUND));
     }
 
     public Notifications updateNotification(String notificationId, NotificationUpdateRequest request){

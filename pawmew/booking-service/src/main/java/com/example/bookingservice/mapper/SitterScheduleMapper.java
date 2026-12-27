@@ -4,11 +4,7 @@ import com.example.bookingservice.dto.request.schedule.SitterScheduleCreationReq
 import com.example.bookingservice.dto.request.schedule.SitterScheduleUpdateRequest;
 import com.example.bookingservice.dto.response.SitterScheduleResponse;
 import com.example.bookingservice.model.SitterSchedule;
-import org.mapstruct.BeanMapping;
-import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
-import org.mapstruct.MappingTarget;
-import org.mapstruct.NullValuePropertyMappingStrategy;
+import org.mapstruct.*;
 
 import java.util.List;
 

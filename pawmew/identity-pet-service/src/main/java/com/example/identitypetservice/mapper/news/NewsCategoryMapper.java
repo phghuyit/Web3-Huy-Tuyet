@@ -4,11 +4,7 @@ import com.example.identitypetservice.dto.request.news.NewsCategoryCreateRequest
 import com.example.identitypetservice.dto.request.news.NewsCategoryUpdateRequest;
 import com.example.identitypetservice.dto.response.news.NewsCategoryResponse;
 import com.example.identitypetservice.model.news.NewsCategory;
-import org.mapstruct.BeanMapping;
-import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
-import org.mapstruct.MappingTarget;
-import org.mapstruct.NullValuePropertyMappingStrategy;
+import org.mapstruct.*;
 
 import java.util.List;
 

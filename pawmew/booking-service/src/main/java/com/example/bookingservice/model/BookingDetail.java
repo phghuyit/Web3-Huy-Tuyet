@@ -73,8 +73,6 @@ public class BookingDetail {
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
-    // ==================== RELATIONSHIPS ====================
-
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "booking_id", nullable = false)
     private Booking booking;

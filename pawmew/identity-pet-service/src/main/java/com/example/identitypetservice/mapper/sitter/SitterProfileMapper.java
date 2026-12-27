@@ -2,91 +2,46 @@ package com.example.identitypetservice.mapper.sitter;
 
 import com.example.identitypetservice.dto.request.sitter.SitterProfileCreateRequest;
 import com.example.identitypetservice.dto.request.sitter.SitterProfileUpdateRequest;
+import com.example.identitypetservice.dto.response.sitter.SitterProfilePrivateResponse;
 import com.example.identitypetservice.dto.response.sitter.SitterProfileResponse;
 import com.example.identitypetservice.model.sitter.SitterProfile;
-import com.example.identitypetservice.dto.response.sitter.SitterProfilePrivateResponse;
-import org.springframework.stereotype.Component;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
 
-@Component
-public class SitterProfileMapper {
+@Mapper(componentModel = "spring")
+public interface SitterProfileMapper {
 
-    public SitterProfile toEntity(SitterProfileCreateRequest request) {
-        SitterProfile entity = new SitterProfile();
-        entity.setBio(request.getBio());
-        entity.setCertifications(request.getCertifications());
-        entity.setExperienceYears(request.getExperienceYears());
-        entity.setProvince(request.getProvince());
-        entity.setDistrict(request.getDistrict());
-        entity.setAddressDetail(request.getAddressDetail());
-        entity.setFacilityPhotoUrls(request.getFacilityPhotoUrls());
-        entity.setKycDocumentUrls(request.getKycDocumentUrls());
-        entity.setBankName(request.getBankName());
-        entity.setBankAccountNo(request.getBankAccountNo());
-        entity.setBankAccountHolder(request.getBankAccountHolder());
-        entity.setIsAcceptingBookings(request.getIsAcceptingBookings());
-        return entity;
-    }
+    @Mapping(target = "userId", ignore = true)
+    @Mapping(target = "user", ignore = true)
+    @Mapping(target = "kycStatus", ignore = true)
+    @Mapping(target = "kycSubmittedAt", ignore = true)
+    @Mapping(target = "kycReviewedAt", ignore = true)
+    @Mapping(target = "kycReviewedBy", ignore = true)
+    @Mapping(target = "kycRejectReason", ignore = true)
+    @Mapping(target = "ratingSum", ignore = true)
+    @Mapping(target = "ratingCount", ignore = true)
+    @Mapping(target = "rating", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
+    SitterProfile toEntity(SitterProfileCreateRequest request);
 
-    public void updateEntity(SitterProfileUpdateRequest request, SitterProfile entity) {
-        entity.setBio(request.getBio());
-        entity.setCertifications(request.getCertifications());
-        entity.setExperienceYears(request.getExperienceYears());
-        entity.setProvince(request.getProvince());
-        entity.setDistrict(request.getDistrict());
-        entity.setAddressDetail(request.getAddressDetail());
-        entity.setFacilityPhotoUrls(request.getFacilityPhotoUrls());
-        entity.setKycDocumentUrls(request.getKycDocumentUrls());
-        entity.setBankName(request.getBankName());
-        entity.setBankAccountNo(request.getBankAccountNo());
-        entity.setBankAccountHolder(request.getBankAccountHolder());
-        entity.setIsAcceptingBookings(request.getIsAcceptingBookings());
-    }
+    @Mapping(target = "userId", ignore = true)
+    @Mapping(target = "user", ignore = true)
+    @Mapping(target = "kycStatus", ignore = true)
+    @Mapping(target = "kycSubmittedAt", ignore = true)
+    @Mapping(target = "kycReviewedAt", ignore = true)
+    @Mapping(target = "kycReviewedBy", ignore = true)
+    @Mapping(target = "kycRejectReason", ignore = true)
+    @Mapping(target = "ratingSum", ignore = true)
+    @Mapping(target = "ratingCount", ignore = true)
+    @Mapping(target = "rating", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
+    void updateEntity(SitterProfileUpdateRequest request, @MappingTarget SitterProfile entity);
 
-    public SitterProfileResponse toResponse(SitterProfile entity) {
-        SitterProfileResponse response = new SitterProfileResponse();
-        response.setUserId(entity.getUserId());
-        response.setBio(entity.getBio());
-        response.setCertifications(entity.getCertifications());
-        response.setExperienceYears(entity.getExperienceYears());
-        response.setProvince(entity.getProvince());
-        response.setDistrict(entity.getDistrict());
-        response.setFacilityPhotoUrls(entity.getFacilityPhotoUrls());
-        response.setKycStatus(entity.getKycStatus());
-        response.setIsAcceptingBookings(entity.getIsAcceptingBookings());
-        response.setRatingSum(entity.getRatingSum());
-        response.setRatingCount(entity.getRatingCount());
-        response.setRating(entity.getRating());
-        return response;
-    }
+    SitterProfileResponse toResponse(SitterProfile entity);
 
-    // Service chỉ dùng response này cho chủ hồ sơ hoặc admin có quyền.
-    public SitterProfilePrivateResponse toPrivateResponse(SitterProfile entity) {
-        SitterProfilePrivateResponse response = new SitterProfilePrivateResponse();
-        response.setUserId(entity.getUserId());
-        response.setBio(entity.getBio());
-        response.setCertifications(entity.getCertifications());
-        response.setExperienceYears(entity.getExperienceYears());
-        response.setProvince(entity.getProvince());
-        response.setDistrict(entity.getDistrict());
-        response.setFacilityPhotoUrls(entity.getFacilityPhotoUrls());
-        response.setKycStatus(entity.getKycStatus());
-        response.setIsAcceptingBookings(entity.getIsAcceptingBookings());
-        response.setRatingSum(entity.getRatingSum());
-        response.setRatingCount(entity.getRatingCount());
-        response.setRating(entity.getRating());
-        response.setAddressDetail(entity.getAddressDetail());
-        response.setKycDocumentUrls(entity.getKycDocumentUrls());
-        response.setBankName(entity.getBankName());
-        response.setBankAccountNo(entity.getBankAccountNo());
-        response.setBankAccountHolder(entity.getBankAccountHolder());
-        response.setKycSubmittedAt(entity.getKycSubmittedAt());
-        response.setKycReviewedAt(entity.getKycReviewedAt());
-        if (entity.getKycReviewedBy() != null) {
-            response.setKycReviewedById(entity.getKycReviewedBy().getId());
-        }
-        response.setKycRejectReason(entity.getKycRejectReason());
-        response.setCreatedAt(entity.getCreatedAt());
-        response.setUpdatedAt(entity.getUpdatedAt());
-        return response;
-    }
+    @Mapping(source = "kycReviewedBy.id", target = "kycReviewedById")
+    SitterProfilePrivateResponse toPrivateResponse(SitterProfile entity);
 }

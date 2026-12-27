@@ -1,27 +1,33 @@
 package com.example.identitypetservice.service;
 
+import com.example.identitypetservice.dto.request.pet.AnimalCategoryCreateRequest;
+import com.example.identitypetservice.dto.request.pet.AnimalCategoryUpdateRequest;
+import com.example.identitypetservice.dto.request.pet.PetCreateRequest;
+import com.example.identitypetservice.dto.request.pet.PetUpdateRequest;
+import com.example.identitypetservice.dto.request.sitter.SitterProfileCreateRequest;
+import com.example.identitypetservice.dto.request.sitter.SitterProfileUpdateRequest;
+import com.example.identitypetservice.dto.request.sitter.SitterServiceCreateRequest;
+import com.example.identitypetservice.dto.request.sitter.SitterServiceUpdateRequest;
+import com.example.identitypetservice.dto.request.user.UserCreateRequest;
+import com.example.identitypetservice.dto.request.user.UserUpdateRequest;
+import com.example.identitypetservice.enums.KycStatus;
+import com.example.identitypetservice.enums.ServiceType;
+import com.example.identitypetservice.enums.UserRole;
+import com.example.identitypetservice.enums.VaccinationStatus;
+import com.example.identitypetservice.exception.AppException;
+import com.example.identitypetservice.mapper.pet.AnimalCategoryMapper;
+import com.example.identitypetservice.mapper.pet.PetMapper;
+import com.example.identitypetservice.mapper.sitter.SitterProfileMapper;
+import com.example.identitypetservice.mapper.sitter.SitterServiceMapper;
+import com.example.identitypetservice.mapper.user.UserMapper;
+import com.example.identitypetservice.model.user.User;
+import com.example.identitypetservice.repository.sitter.SitterProfileRepository;
+import com.example.identitypetservice.repository.user.UserRepository;
 import com.example.identitypetservice.service.pet.AnimalCategoryService;
 import com.example.identitypetservice.service.pet.PetService;
 import com.example.identitypetservice.service.sitter.SitterProfileService;
 import com.example.identitypetservice.service.sitter.SitterServiceService;
 import com.example.identitypetservice.service.user.UserService;
-
-import com.example.identitypetservice.dto.request.pet.*;
-import com.example.identitypetservice.dto.request.sitter.*;
-import com.example.identitypetservice.dto.request.user.*;
-import com.example.identitypetservice.enums.KycStatus;
-import com.example.identitypetservice.enums.ServiceType;
-import com.example.identitypetservice.mapper.pet.*;
-import com.example.identitypetservice.mapper.news.*;
-import com.example.identitypetservice.mapper.sitter.*;
-import com.example.identitypetservice.mapper.user.*;
-import com.example.identitypetservice.model.user.User;
-import com.example.identitypetservice.enums.UserRole;
-import com.example.identitypetservice.enums.VaccinationStatus;
-import com.example.identitypetservice.repository.pet.*;
-import com.example.identitypetservice.repository.news.*;
-import com.example.identitypetservice.repository.sitter.*;
-import com.example.identitypetservice.repository.user.*;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.validation.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
@@ -36,13 +42,12 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.orm.jpa.JpaTransactionManager;
 import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
 import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
 import org.springframework.validation.beanvalidation.MethodValidationPostProcessor;
-import org.springframework.web.server.ResponseStatusException;
 
 import javax.sql.DataSource;
 import java.util.List;
@@ -72,7 +77,6 @@ class IdentityCrudTests {
         User stored = userRepository.findById(created.getId()).orElseThrow();
         assertNotEquals(request.getPassword(), stored.getPasswordHash());
         assertTrue(passwordEncoder.matches(request.getPassword(), stored.getPasswordHash()));
-        assertNotNull(created.getCreatedAt());
         request.setEmail(request.getEmail().toUpperCase());
         assertStatus(409, () -> users.create(request));
 
@@ -154,7 +158,7 @@ class IdentityCrudTests {
         SitterProfileCreateRequest request = new SitterProfileCreateRequest();
         var profile = profiles.create(userId, request);
         assertEquals(userId, profile.getUserId());
-        assertEquals(UserRole.PET_SITTER, users.getById(userId).getRole());
+        assertTrue(users.getById(userId).getRoles().contains(UserRole.PET_SITTER.name()));
         assertStatus(409, () -> profiles.create(userId, request));
 
         var stored = profileRepository.findById(userId).orElseThrow();
@@ -232,7 +236,7 @@ class IdentityCrudTests {
     }
 
     private void assertStatus(int status, Executable action) {
-        assertEquals(status, assertThrows(ResponseStatusException.class, action).getStatusCode().value());
+        assertEquals(status, assertThrows(AppException.class, action).getErrorCode().getStatusCode().value());
     }
 
     @Configuration

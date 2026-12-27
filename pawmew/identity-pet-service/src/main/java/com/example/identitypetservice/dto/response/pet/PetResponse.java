@@ -1,8 +1,5 @@
 package com.example.identitypetservice.dto.response.pet;
 
-import java.time.Instant;
-import java.time.LocalDate;
-import java.math.BigDecimal;
 import com.example.identitypetservice.enums.PetGender;
 import com.example.identitypetservice.enums.VaccinationStatus;
 import lombok.AccessLevel;
@@ -10,6 +7,10 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.FieldDefaults;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
 
 @Getter
 @Setter

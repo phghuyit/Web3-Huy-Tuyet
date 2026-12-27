@@ -11,6 +11,8 @@ import com.example.bookingservice.dto.response.BookingResponse;
 import com.example.bookingservice.enums.BookingStatus;
 import com.example.bookingservice.enums.ServiceType;
 import com.example.bookingservice.enums.VaccinationStatus;
+import com.example.bookingservice.exception.AppException;
+import com.example.bookingservice.exception.ErrorCode;
 import com.example.bookingservice.mapper.BookingMapper;
 import com.example.bookingservice.model.Booking;
 import com.example.bookingservice.model.BookingDetail;
@@ -24,9 +26,7 @@ import jakarta.transaction.Transactional;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -53,7 +53,7 @@ public class BookingService {
 
     public BookingResponse getBookingById(String id) {
         Booking booking = bookingRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn đặt hàng này!"));
+                .orElseThrow(() -> new AppException(ErrorCode.BOOKING_NOT_FOUND));
         return bookingMapper.toBookingResponse(booking);
     }
 
@@ -66,7 +66,6 @@ public class BookingService {
                         + DateTimeFormatter.ofPattern("ddMMyyyy").format(LocalDate.now())
                         + rand.toString().substring(0, 6)
         );
-        // Sửa lại: lấy thông tin từ JWT sau khi hoàn thiện xác thực
         booking.setCustomerId("1");
         booking.setCustomerName(request.customerName());
         booking.setCustomerPhone(request.customerPhone());
@@ -154,7 +153,7 @@ public class BookingService {
                     }
                 }
                 if (!haveService) {
-                    throw new RuntimeException("Không tìm thấy dịch vụ khả dụng!");
+                    throw new AppException(ErrorCode.BOOKING_SERVICE_UNAVAILABLE);
                 }
                 listPets.add(pet);
             }
@@ -181,9 +180,8 @@ public class BookingService {
     @Transactional
     public BookingResponse acceptBooking(String sitterId, String bookingId) {
         Booking booking = bookingRepository.findById(bookingId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn hàng."));
+                .orElseThrow(() -> new AppException(ErrorCode.BOOKING_NOT_FOUND));
         checkSitterIdWithBooking(sitterId, booking);
-        // TODO: Sau khi tích hợp RabbitMQ sẽ làm phần cập nhật tỉ lệ phản hồi
 
         List<BookingDetail> detailList = booking.getDetails();
         for (BookingDetail bookingDetail : detailList) {
@@ -200,10 +198,7 @@ public class BookingService {
             ) + 1;
 
             if (expectedDays != scheduleList.size()) {
-                throw new ResponseStatusException(
-                        HttpStatus.CONFLICT,
-                        "Số lượng lịch rảnh lấy được không khớp với lịch booking!"
-                );
+                throw new AppException(ErrorCode.SCHEDULE_MISMATCH);
             }
 
             for (SitterSchedule sitterSchedule : scheduleList) {
@@ -234,9 +229,8 @@ public class BookingService {
     @Transactional
     public BookingResponse rejectBooking(String sitterId, String bookingId) {
         Booking booking = bookingRepository.findById(bookingId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn hàng."));
+                .orElseThrow(() -> new AppException(ErrorCode.BOOKING_NOT_FOUND));
         checkSitterIdWithBooking(sitterId, booking);
-        // TODO: Sau khi tích hợp RabbitMQ sẽ làm phần cập nhật tỉ lệ phản hồi
 
         booking.setStatus(BookingStatus.REJECTED);
         booking.setRejectedAt(Instant.now());
@@ -246,13 +240,10 @@ public class BookingService {
 
     private void checkSitterIdWithBooking(String sitterId, Booking booking) {
         if (!sitterId.equals(booking.getSitterId())) {
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "Sitter này hiện không có quyền từ chối đơn hàng."
-            );
+            throw new AppException(ErrorCode.BOOKING_SITTER_FORBIDDEN);
         }
         if (booking.getStatus() != BookingStatus.PENDING_SITTER) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Trạng thái đơn hàng không phù hợp.");
+            throw new AppException(ErrorCode.BOOKING_STATUS_INVALID);
         }
     }
 }

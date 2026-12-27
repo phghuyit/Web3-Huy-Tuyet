@@ -1,12 +1,12 @@
 package com.example.identitypetservice.repository.sitter;
 
+import com.example.identitypetservice.enums.ServiceType;
 import com.example.identitypetservice.model.sitter.SitterService;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
-import com.example.identitypetservice.enums.ServiceType;
 
 @Repository
 public interface SitterServiceRepository extends JpaRepository<SitterService, String> {

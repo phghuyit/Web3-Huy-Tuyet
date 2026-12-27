@@ -1,25 +1,24 @@
 package com.example.identitypetservice.mapper;
 
-import com.example.identitypetservice.mapper.pet.AnimalCategoryMapper;
-import com.example.identitypetservice.mapper.pet.PetMapper;
-import com.example.identitypetservice.mapper.sitter.SitterProfileMapper;
-import com.example.identitypetservice.mapper.sitter.SitterServiceMapper;
-import com.example.identitypetservice.mapper.user.UserMapper;
-
 import com.example.identitypetservice.dto.request.sitter.SitterProfileUpdateRequest;
 import com.example.identitypetservice.dto.request.sitter.SitterServiceUpdateRequest;
 import com.example.identitypetservice.dto.request.user.UserCreateRequest;
 import com.example.identitypetservice.dto.request.user.UserUpdateRequest;
 import com.example.identitypetservice.enums.KycStatus;
 import com.example.identitypetservice.enums.ServiceType;
-import com.example.identitypetservice.model.sitter.SitterProfile;
-import com.example.identitypetservice.model.sitter.SitterService;
-import com.example.identitypetservice.model.pet.AnimalCategory;
-import com.example.identitypetservice.model.pet.Pet;
-import com.example.identitypetservice.model.user.User;
 import com.example.identitypetservice.enums.UserRole;
 import com.example.identitypetservice.enums.UserStatus;
+import com.example.identitypetservice.mapper.pet.PetMapper;
+import com.example.identitypetservice.mapper.sitter.SitterProfileMapper;
+import com.example.identitypetservice.mapper.sitter.SitterServiceMapper;
+import com.example.identitypetservice.mapper.user.UserMapper;
+import com.example.identitypetservice.model.pet.AnimalCategory;
+import com.example.identitypetservice.model.pet.Pet;
+import com.example.identitypetservice.model.sitter.SitterProfile;
+import com.example.identitypetservice.model.sitter.SitterService;
+import com.example.identitypetservice.model.user.User;
 import org.junit.jupiter.api.Test;
+import org.mapstruct.factory.Mappers;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -32,7 +31,7 @@ class IdentityMapperTests {
 
     @Test
     void userMappingNeverStoresRawPasswordOrChangesAccountPrivilegesDuringProfileUpdate() {
-        UserMapper mapper = new UserMapper();
+        UserMapper mapper = Mappers.getMapper(UserMapper.class);
         UserCreateRequest create = new UserCreateRequest();
         create.setEmail("an@example.com");
         create.setPassword("example-password");
@@ -40,14 +39,13 @@ class IdentityMapperTests {
         User user = mapper.toEntity(create);
         assertNull(user.getId());
         assertNull(user.getPasswordHash());
-        assertEquals(UserRole.CUSTOMER, user.getRole());
+        assertEquals(java.util.Set.of(UserRole.CUSTOMER.name()), user.getRoles());
         assertEquals(UserStatus.ACTIVE, user.getStatus());
 
         String id = UUID.randomUUID().toString();
         Instant createdAt = Instant.parse("2026-01-01T00:00:00Z");
         user.setId(id);
         user.setPasswordHash("already-hashed-password");
-        user.setRole(UserRole.ADMIN);
         user.setStatus(UserStatus.BANNED);
         user.setCreatedAt(createdAt);
         user.setPhone("0123456789");
@@ -58,16 +56,16 @@ class IdentityMapperTests {
         assertEquals(id, user.getId());
         assertEquals("already-hashed-password", user.getPasswordHash());
         assertEquals("an@example.com", user.getEmail());
-        assertEquals(UserRole.ADMIN, user.getRole());
+        assertEquals(java.util.Set.of(UserRole.ADMIN.name()), user.getRoles());
         assertEquals(UserStatus.BANNED, user.getStatus());
         assertEquals(createdAt, user.getCreatedAt());
         assertEquals("New name", user.getFullName());
-        assertNull(user.getPhone()); // Full update clears omitted optional fields.
+        assertNull(user.getPhone());
     }
 
     @Test
     void sitterProfileUpdatePreservesReviewDecisionAndRatings() {
-        SitterProfileMapper mapper = new SitterProfileMapper();
+        SitterProfileMapper mapper = Mappers.getMapper(SitterProfileMapper.class);
         User owner = new User();
         owner.setId(UUID.randomUUID().toString());
         User reviewer = new User();
@@ -113,7 +111,7 @@ class IdentityMapperTests {
         Pet pet = new Pet();
         pet.setOwner(owner);
         pet.setAnimalCategory(category);
-        var petResponse = new PetMapper().toResponse(pet);
+        var petResponse = Mappers.getMapper(PetMapper.class).toResponse(pet);
         assertEquals(owner.getId(), petResponse.getOwnerId());
         assertEquals(category.getId(), petResponse.getAnimalCategoryId());
         assertEquals("Cat", petResponse.getAnimalCategoryName());
@@ -130,7 +128,7 @@ class IdentityMapperTests {
         update.setBasePrice(80000L);
         update.setDurationMinutes(30);
         update.setIsActive(true);
-        SitterServiceMapper mapper = new SitterServiceMapper();
+        SitterServiceMapper mapper = Mappers.getMapper(SitterServiceMapper.class);
         mapper.updateEntity(update, service);
 
         assertEquals(id, service.getId());

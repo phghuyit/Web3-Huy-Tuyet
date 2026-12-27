@@ -1,14 +1,15 @@
 package com.example.identitypetservice.dto.request.sitter;
 
-import jakarta.validation.constraints.*;
-import java.math.BigDecimal;
 import com.example.identitypetservice.enums.ServiceType;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.validation.constraints.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.FieldDefaults;
+
+import java.math.BigDecimal;
 
 @Getter
 @Setter

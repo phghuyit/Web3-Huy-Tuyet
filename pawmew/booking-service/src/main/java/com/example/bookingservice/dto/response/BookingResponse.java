@@ -1,10 +1,6 @@
 package com.example.bookingservice.dto.response;
 
-import com.example.bookingservice.enums.BookingStatus;
-import com.example.bookingservice.enums.CancelBy;
-import com.example.bookingservice.enums.ServiceLocation;
-import com.example.bookingservice.enums.ServiceType;
-import com.example.bookingservice.enums.VaccinationStatus;
+import com.example.bookingservice.enums.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 

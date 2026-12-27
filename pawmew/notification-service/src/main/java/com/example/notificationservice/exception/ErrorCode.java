@@ -12,7 +12,6 @@ public enum ErrorCode {
     UNAUTHENTICATED(1003, "Chưa xác thực hoặc thông tin đăng nhập không đúng", HttpStatus.UNAUTHORIZED),
     UNAUTHORIZED(1004, "Bạn không có quyền thực hiện thao tác này", HttpStatus.FORBIDDEN),
 
-    // Notification
     NOTIFICATION_NOT_FOUND(7001, "Không tìm thấy thông báo", HttpStatus.NOT_FOUND),
     NOTIFICATION_RECIPIENT_NOT_FOUND(7002, "Không tìm thấy thông báo trong hộp thư người dùng", HttpStatus.NOT_FOUND),
     NOTIFICATION_DUPLICATE_EVENT(7003, "Sự kiện thông báo đã được xử lý trước đó", HttpStatus.CONFLICT),

@@ -4,40 +4,18 @@ import com.example.identitypetservice.dto.request.pet.AnimalCategoryCreateReques
 import com.example.identitypetservice.dto.request.pet.AnimalCategoryUpdateRequest;
 import com.example.identitypetservice.dto.response.pet.AnimalCategoryResponse;
 import com.example.identitypetservice.model.pet.AnimalCategory;
-import org.springframework.stereotype.Component;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
 
-@Component
-public class AnimalCategoryMapper {
+@Mapper(componentModel = "spring")
+public interface AnimalCategoryMapper {
 
-    public AnimalCategory toEntity(AnimalCategoryCreateRequest request) {
-        AnimalCategory entity = new AnimalCategory();
-        entity.setName(request.getName());
-        entity.setSlug(request.getSlug());
-        entity.setIconUrl(request.getIconUrl());
-        entity.setDescription(request.getDescription());
-        entity.setDisplayOrder(request.getDisplayOrder());
-        entity.setIsActive(request.getIsActive());
-        return entity;
-    }
+    @Mapping(target = "id", ignore = true)
+    AnimalCategory toEntity(AnimalCategoryCreateRequest request);
 
-    public void updateEntity(AnimalCategoryUpdateRequest request, AnimalCategory entity) {
-        entity.setName(request.getName());
-        entity.setSlug(request.getSlug());
-        entity.setIconUrl(request.getIconUrl());
-        entity.setDescription(request.getDescription());
-        entity.setDisplayOrder(request.getDisplayOrder());
-        entity.setIsActive(request.getIsActive());
-    }
+    @Mapping(target = "id", ignore = true)
+    void updateEntity(AnimalCategoryUpdateRequest request, @MappingTarget AnimalCategory entity);
 
-    public AnimalCategoryResponse toResponse(AnimalCategory entity) {
-        AnimalCategoryResponse response = new AnimalCategoryResponse();
-        response.setId(entity.getId());
-        response.setName(entity.getName());
-        response.setSlug(entity.getSlug());
-        response.setIconUrl(entity.getIconUrl());
-        response.setDescription(entity.getDescription());
-        response.setDisplayOrder(entity.getDisplayOrder());
-        response.setIsActive(entity.getIsActive());
-        return response;
-    }
+    AnimalCategoryResponse toResponse(AnimalCategory entity);
 }

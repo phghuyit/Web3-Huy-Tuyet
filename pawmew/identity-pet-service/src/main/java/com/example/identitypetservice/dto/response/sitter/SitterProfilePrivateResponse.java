@@ -1,8 +1,5 @@
 package com.example.identitypetservice.dto.response.sitter;
 
-import java.time.Instant;
-import java.util.List;
-import java.math.BigDecimal;
 import com.example.identitypetservice.enums.KycStatus;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -10,7 +7,10 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.FieldDefaults;
 
-/** Private profile for its owner or an authorized administrator only. */
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+
 @Getter
 @Setter
 @NoArgsConstructor
