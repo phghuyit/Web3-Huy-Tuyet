@@ -1,6 +1,6 @@
 package com.example.identitypetservice.exception;
 
-import com.example.identitypetservice.dto.request.ApiResponse;
+import com.example.identitypetservice.dto.response.ApiResponse;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;

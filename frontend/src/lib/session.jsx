@@ -1,8 +1,10 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { getAccessToken, onUnauthorized } from "./apiClient";
+import * as authService from "./authService";
 
-// PHIÊN ĐĂNG NHẬP GIẢ (localStorage) để dựng giao diện. Thay bằng JWT/API thật sau.
+// Hằng số tương thích với giao diện hiện có; dữ liệu sitterStatus/mode tạm giữ localStorage cho tới khi nối API hồ sơ sitter.
 export const DEMO_ACCOUNT = { name: "Minh Anh", email: "minhanh@example.com", password: "12345678" };
 
 // Lấy tên hiển thị từ email: email mẫu -> "Minh Anh", còn lại lấy phần trước @ viết hoa chữ đầu
@@ -12,9 +14,7 @@ export const nameFromEmail = (email) => {
   return local ? local.charAt(0).toUpperCase() + local.slice(1) : "";
 };
 
-const KEY = "pawmew-mock-session";
 const SITTERS_KEY = "pawmew-mock-sitters"; // { [email]: "PENDING" | "VERIFIED" } giữ cả khi đăng xuất, tách riêng từng tài khoản
-const PROFILES_KEY = "pawmew-mock-profiles"; // { [email]: { name, phone, joinedAt } } thông tin hồ sơ giữ cả khi đăng xuất
 const MODES_KEY = "pawmew-mock-modes"; // { [email]: "customer" | "sitter" } chế độ đang dùng lần trước
 const Ctx = createContext(null);
 
@@ -26,6 +26,8 @@ const read = (key) => {
   }
 };
 const idOf = (user) => (user?.email ?? user?.name ?? "").toLowerCase();
+const hasSitterRole = (user) =>
+  Array.isArray(user?.roles) && user.roles.some((r) => (typeof r === "string" ? r : r?.name) === "PET_SITTER");
 
 export function SessionProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -34,51 +36,60 @@ export function SessionProvider({ children }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    try {
-      setUser(JSON.parse(localStorage.getItem(KEY)) ?? null);
-    } catch {
-      setUser(null);
-    }
-    setSitters(read(SITTERS_KEY));
-    setModes(read(MODES_KEY));
-    setReady(true);
+    let active = true;
+    const unsubscribe = onUnauthorized(() => setUser(null));
+
+    const restore = async () => {
+      const token = getAccessToken();
+      let profile = null;
+      if (token) {
+        try {
+          profile = await authService.getMyInfo();
+        } catch {
+          authService.logout();
+        }
+      } else {
+        await Promise.resolve();
+      }
+      if (!active) return;
+      setSitters(read(SITTERS_KEY));
+      setModes(read(MODES_KEY));
+      setUser(profile);
+      setReady(true);
+    };
+    restore();
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, []);
 
   const id = idOf(user);
   // NONE | PENDING | VERIFIED (khớp sitter_profiles.kyc_status) của tài khoản đang đăng nhập
-  const sitterStatus = (id && sitters[id]) || "NONE";
+  const sitterStatus = hasSitterRole(user) ? "VERIFIED" : (id && sitters[id]) || "NONE";
 
-  // Đăng nhập: ghép với hồ sơ đã lưu của email này (tên đã sửa, số điện thoại), lần đầu thì ghi ngày tham gia
-  const login = useCallback(({ name, email }) => {
-    const key = email.toLowerCase();
-    const profiles = read(PROFILES_KEY);
-    const saved = profiles[key] ?? { joinedAt: new Date().toISOString() };
-    profiles[key] = { ...saved, name: saved.name ?? name };
-    localStorage.setItem(PROFILES_KEY, JSON.stringify(profiles));
-    const next = { ...profiles[key], email };
-    setUser(next);
-    localStorage.setItem(KEY, JSON.stringify(next));
+  const login = useCallback(async ({ email, password }) => {
+    await authService.login({ email: email.trim(), password });
+    const profile = await authService.getMyInfo();
+    setUser(profile);
+    return profile;
   }, []);
 
-  // Cập nhật hồ sơ của tài khoản đang đăng nhập (chỉ ghi các trường được truyền vào):
-  // name, phone, avatar, address, district, province, emergencyName, emergencyPhone, bankName, bankAccount, bankHolder
+  const register = useCallback(async ({ fullName, email, password, phone }) => {
+    const cleanEmail = email.trim();
+    await authService.register({ fullName: fullName.trim(), email: cleanEmail, password, phone });
+    return login({ email: cleanEmail, password });
+  }, [login]);
+
+  // shortcut: cập nhật hồ sơ tạm trên state client cho tới khi backend có API update my-info
   const updateProfile = useCallback((changes) => {
-    setUser((prev) => {
-      if (!prev) return prev;
-      const key = prev.email.toLowerCase();
-      const profiles = read(PROFILES_KEY);
-      const joinedAt = prev.joinedAt ?? profiles[key]?.joinedAt ?? new Date().toISOString();
-      profiles[key] = { ...(profiles[key] ?? {}), joinedAt, ...changes };
-      localStorage.setItem(PROFILES_KEY, JSON.stringify(profiles));
-      const next = { ...prev, ...changes, joinedAt };
-      localStorage.setItem(KEY, JSON.stringify(next));
-      return next;
-    });
+    setUser((prev) => (prev ? { ...prev, ...changes } : prev));
   }, []);
 
   const logout = useCallback(() => {
+    authService.logout();
     setUser(null);
-    localStorage.removeItem(KEY);
   }, []);
 
   // Dùng cập nhật dạng hàm để hàm này không đổi mỗi lần state đổi (tránh vòng lặp trong useEffect)
@@ -115,13 +126,14 @@ export function SessionProvider({ children }) {
       isSitter,
       mode: isSitter ? (modes[id] ?? "customer") : "customer",
       login,
+      register,
       logout,
       updateProfile,
       submitSitter: () => setSitterStatus("PENDING"),
       approveSitter: () => setSitterStatus("VERIFIED"), // GIẢ LẬP Admin duyệt, bỏ khi có API thật
       setMode,
     }),
-    [user, ready, sitterStatus, isSitter, modes, id, login, logout, updateProfile, setSitterStatus, setMode],
+    [user, ready, sitterStatus, isSitter, modes, id, login, register, logout, updateProfile, setSitterStatus, setMode],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

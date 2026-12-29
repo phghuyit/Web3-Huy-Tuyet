@@ -20,7 +20,7 @@ public class AdminUserResponse {
     String fullName;
     String avatarUrl;
     String phone;
-    Set<String> roles;
+    Set<RoleResponse> roles;
     UserStatus status;
     Instant createdAt;
     Instant updatedAt;

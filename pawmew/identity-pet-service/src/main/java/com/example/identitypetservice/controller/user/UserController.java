@@ -1,6 +1,6 @@
 package com.example.identitypetservice.controller.user;
 
-import com.example.identitypetservice.dto.request.ApiResponse;
+import com.example.identitypetservice.dto.response.ApiResponse;
 import com.example.identitypetservice.dto.request.user.UserCreateRequest;
 import com.example.identitypetservice.dto.response.user.AdminUserResponse;
 import com.example.identitypetservice.dto.response.user.UserResponse;

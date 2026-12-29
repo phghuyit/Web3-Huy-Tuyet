@@ -36,7 +36,7 @@ class IdentityMapperTests {
         create.setEmail("an@example.com");
         create.setPassword("example-password");
         create.setFullName("An");
-        User user = mapper.toEntity(create);
+        User user = mapper.toUser(create);
         assertNull(user.getId());
         assertNull(user.getPasswordHash());
         assertEquals(java.util.Set.of(UserRole.CUSTOMER.name()), user.getRoles());
