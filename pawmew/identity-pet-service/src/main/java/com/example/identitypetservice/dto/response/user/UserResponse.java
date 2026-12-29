@@ -25,7 +25,7 @@ public class UserResponse {
 
     String phone;
 
-    Set<String> roles;
+    Set<RoleResponse> roles;
 
     UserStatus status;
 }

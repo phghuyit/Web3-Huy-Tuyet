@@ -31,3 +31,7 @@ graphify-out/
 
 # Local AI agent rules/config
 .agents/
+
+# MCP config files (may contain API keys)
+mcp_config.json
+.mcp.json

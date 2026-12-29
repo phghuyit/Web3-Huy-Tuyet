@@ -1,6 +1,6 @@
 package com.example.identitypetservice.config;
 
-import com.example.identitypetservice.dto.request.ApiResponse;
+import com.example.identitypetservice.dto.response.ApiResponse;
 import com.example.identitypetservice.exception.ErrorCode;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

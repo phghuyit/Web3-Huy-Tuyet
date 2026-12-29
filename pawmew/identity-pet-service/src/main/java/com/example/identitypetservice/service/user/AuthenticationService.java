@@ -4,6 +4,7 @@ import com.example.identitypetservice.dto.request.auth.AuthenticationRequest;
 import com.example.identitypetservice.dto.request.auth.IntrospectRequest;
 import com.example.identitypetservice.dto.response.auth.IntrospectResponse;
 import com.example.identitypetservice.dto.response.user.AuthenticationResponse;
+import com.example.identitypetservice.enums.UserStatus;
 import com.example.identitypetservice.exception.AppException;
 import com.example.identitypetservice.exception.ErrorCode;
 import com.example.identitypetservice.model.user.User;
@@ -42,7 +43,8 @@ public class AuthenticationService {
         var user = userRepository.findByEmailIgnoreCase(request.getEmail())
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
 
-
+        if(!user.getStatus().name().equals(UserStatus.ACTIVE.name()))
+            throw new AppException(ErrorCode.USER_INACTIVE);
         boolean authenticated=passwordEncoder.matches(request.getPassword(), user.getPasswordHash());
         if(!authenticated) throw new AppException(ErrorCode.UNAUTHENTICATED);
         var token= generateToken(user);

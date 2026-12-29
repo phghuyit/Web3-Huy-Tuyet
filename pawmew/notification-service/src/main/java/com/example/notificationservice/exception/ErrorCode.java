@@ -6,16 +6,16 @@ import org.springframework.http.HttpStatusCode;
 
 @Getter
 public enum ErrorCode {
-    UNCATEGORIZED_EXCEPTION(9999, "Lỗi hệ thống chưa phân loại", HttpStatus.INTERNAL_SERVER_ERROR),
-    INVALID_KEY(1001, "Mã lỗi không hợp lệ", HttpStatus.BAD_REQUEST),
-    INVALID_INPUT(1002, "Dữ liệu đầu vào không hợp lệ", HttpStatus.BAD_REQUEST),
-    UNAUTHENTICATED(1003, "Chưa xác thực hoặc thông tin đăng nhập không đúng", HttpStatus.UNAUTHORIZED),
-    UNAUTHORIZED(1004, "Bạn không có quyền thực hiện thao tác này", HttpStatus.FORBIDDEN),
+    UNCATEGORIZED_EXCEPTION(9999, "Uncategorized system error", HttpStatus.INTERNAL_SERVER_ERROR),
+    INVALID_KEY(1001, "Invalid error key", HttpStatus.BAD_REQUEST),
+    INVALID_INPUT(1002, "Invalid input data", HttpStatus.BAD_REQUEST),
+    UNAUTHENTICATED(1003, "Unauthenticated or invalid credentials", HttpStatus.UNAUTHORIZED),
+    UNAUTHORIZED(1004, "You do not have permission to perform this action", HttpStatus.FORBIDDEN),
 
-    NOTIFICATION_NOT_FOUND(7001, "Không tìm thấy thông báo", HttpStatus.NOT_FOUND),
-    NOTIFICATION_RECIPIENT_NOT_FOUND(7002, "Không tìm thấy thông báo trong hộp thư người dùng", HttpStatus.NOT_FOUND),
-    NOTIFICATION_DUPLICATE_EVENT(7003, "Sự kiện thông báo đã được xử lý trước đó", HttpStatus.CONFLICT),
-    NOTIFICATION_ALREADY_READ(7004, "Thông báo đã được đánh dấu là đã đọc", HttpStatus.CONFLICT);
+    NOTIFICATION_NOT_FOUND(7001, "Notification not found", HttpStatus.NOT_FOUND),
+    NOTIFICATION_RECIPIENT_NOT_FOUND(7002, "Notification not found in user inbox", HttpStatus.NOT_FOUND),
+    NOTIFICATION_DUPLICATE_EVENT(7003, "Notification event has already been processed", HttpStatus.CONFLICT),
+    NOTIFICATION_ALREADY_READ(7004, "Notification has already been marked as read", HttpStatus.CONFLICT);
 
     private final int code;
     private final String message;
