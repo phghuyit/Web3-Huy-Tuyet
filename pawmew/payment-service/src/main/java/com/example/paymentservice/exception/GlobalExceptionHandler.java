@@ -2,6 +2,7 @@ package com.example.paymentservice.exception;
 
 import com.example.paymentservice.dto.response.ApiResponse;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -27,6 +28,12 @@ public class GlobalExceptionHandler {
                 .message(errorCode.getMessage())
                 .build();
         return ResponseEntity.status(errorCode.getStatusCode()).body(apiResponse);
+    }
+
+    // @PreAuthorize từ chối: trả 403 thay vì rơi vào nhánh lỗi 500
+    @ExceptionHandler(value = AccessDeniedException.class)
+    ResponseEntity<ApiResponse<?>> handleAccessDeniedException(AccessDeniedException ex) {
+        return handleAppException(new AppException(ErrorCode.UNAUTHORIZED, ex));
     }
 
     @ExceptionHandler(value = MethodArgumentNotValidException.class)
