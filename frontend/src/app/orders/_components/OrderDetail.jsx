@@ -11,6 +11,7 @@ import { countdown, effectiveStatus, freeCancelUntil, fmtDateTime, paymentExpire
 import { useSession } from "@/lib/session";
 import { CancelDialog, PayDialog } from "./OrderDialogs";
 import { animalName, lineWhen, serviceLabel, StatusChip } from "./shared";
+import { placeText } from "@/lib/address";
 
 const STEPS = ["Gửi yêu cầu", "Bảo mẫu chấp nhận", "Thanh toán", "Chăm sóc", "Hoàn thành"];
 const STEP_OF = { PENDING_SITTER: 0, AWAITING_PAYMENT: 1, CONFIRMED: 2, IN_PROGRESS: 3, COMPLETED: 4 };
@@ -120,7 +121,7 @@ export default function OrderDetail({ id }) {
                 <p className="font-bold">{formatVnd(line.subtotal)}</p>
               </div>
               <p className="mt-1 flex items-center gap-1.5 text-cocoa/80"><Icon name="calendar" className="size-4" />{lineWhen(line)}</p>
-              {line.address && <p className="mt-1 flex items-center gap-1.5 text-cocoa/80"><Icon name="pin" className="size-4 shrink-0" />{line.address}, {line.district}, {line.province}</p>}
+              {line.address && <p className="mt-1 flex items-center gap-1.5 text-cocoa/80"><Icon name="pin" className="size-4 shrink-0" />{placeText(line.address, line.ward, line.province)}</p>}
               <ul className="mt-3 flex flex-wrap gap-2">
                 {line.pets.map((pet) => (
                   <li key={pet.id} className="flex items-center gap-2 rounded-full bg-cream px-3 py-1 text-sm font-bold">

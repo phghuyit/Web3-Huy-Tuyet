@@ -4,7 +4,6 @@ export const ANIMAL_OPTIONS = [
   { id: "cat", label: "Mèo" },
   { id: "small", label: "Thú nhỏ (thỏ, hamster…)" },
 ];
-export const SERVICE_AREAS = ["Quận 1", "Quận 3", "Quận 5", "Quận 7", "Quận 10", "Bình Thạnh", "Phú Nhuận", "Gò Vấp", "Tân Bình", "Thủ Đức"];
 
 // 1998-04-12 -> 12/04/1998
 export const fmtBirthday = (value) => (value ? value.split("-").reverse().join("/") : "Chưa cập nhật");

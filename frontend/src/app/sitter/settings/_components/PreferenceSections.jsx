@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { DISTRICTS, RESPONSE_TIMES } from "@/lib/mock/sitterSettings";
+import { RESPONSE_TIMES } from "@/lib/mock/sitterSettings";
+import ServiceAreaPicker from "../../_components/ServiceAreaPicker";
 import { SectionTitle, SURFACE, Toggle } from "../../_components/ui";
 import ConfirmDialog from "./ConfirmDialog";
 
@@ -62,7 +63,7 @@ export function NotificationSection({ value, onChange }) {
 }
 
 // Tùy chọn nhận đơn. Tắt "Đang nhận đơn" cần xác nhận.
-export function BookingSection({ value, onChange, errors }) {
+export function BookingSection({ value, onChange, errors, province }) {
   const [confirmPause, setConfirmPause] = useState(false);
   const set = (key) => (next) => onChange({ ...value, [key]: next });
 
@@ -88,7 +89,7 @@ export function BookingSection({ value, onChange, errors }) {
             ))}
           </select>
         </div>
-        <Chips legend="Khu vực nhận chăm sóc" options={DISTRICTS.map((id) => ({ id, label: id }))} value={value.serviceAreas} onChange={set("serviceAreas")} error={errors.serviceAreas} />
+        <ServiceAreaPicker province={province} value={value.serviceAreas} onChange={set("serviceAreas")} error={errors.serviceAreas} className="py-3" />
         <Chips legend="Loài thú cưng nhận chăm sóc" options={ANIMALS} value={value.animals} onChange={set("animals")} error={errors.animals} />
         <div className="flex flex-wrap items-center justify-between gap-3 py-3">
           <div>

@@ -11,6 +11,7 @@ export default function ConversationList({ conversations, total, selectedId, onS
         <SearchInput value={query} onChange={onQuery} placeholder="Tìm tên khách hoặc tên bé" label="Tìm cuộc trò chuyện" />
         <FilterPills
           name="chat-filter"
+          wrap={false}
           label="Lọc cuộc trò chuyện"
           value={filter}
           onChange={onFilter}

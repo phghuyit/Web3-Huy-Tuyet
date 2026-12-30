@@ -29,7 +29,7 @@ export const REVIEWS = [
 ];
 
 export const CONTACT = {
-  address: "123 Đường Mèo Mướp, Quận 3, TP. Hồ Chí Minh",
+  address: "123 Đường Mèo Mướp, Phường Xuân Hòa, TP. Hồ Chí Minh",
   phone: "0900 000 000",
   email: "xinchao@pawmew.example",
   hours: "7:00 – 20:00, cả tuần",

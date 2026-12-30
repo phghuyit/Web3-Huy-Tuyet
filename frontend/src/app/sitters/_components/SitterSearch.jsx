@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
+import AddressSelects from "@/components/ui/AddressSelects";
 import Icon from "@/components/ui/Icon";
 import { button } from "@/components/ui/button";
+import { placeText } from "@/lib/address";
 import { ANIMALS, formatVnd } from "@/lib/mock/home";
 import { SERVICE_LABELS, SERVICE_UNITS, SITTERS } from "@/lib/mock/sitters";
 import SitterAvatar from "./SitterAvatar";
@@ -14,11 +16,11 @@ const PRICE_MIN = 40000;
 const PRICE_MAX = 300000; // kéo hết cỡ = không giới hạn
 const input = "h-12 w-full rounded-2xl border-2 border-cocoa/20 bg-white px-4 font-bold outline-none focus:border-cocoa";
 
-function Select({ label, value, onChange, children }) {
+function Select({ label, value, onChange, disabled, children }) {
   return (
     <label className="block">
       <span className="mb-1.5 block pl-1 text-sm font-extrabold">{label}</span>
-      <select value={value} onChange={(event) => onChange(event.target.value)} className={input}>
+      <select value={value} onChange={onChange} disabled={disabled} className={`${input} disabled:bg-cream`}>
         {children}
       </select>
     </label>
@@ -29,17 +31,14 @@ export default function SitterSearch() {
   const params = useSearchParams();
   const [filters, setFilters] = useState({
     province: "",
-    district: "",
+    ward: "",
     animal: ANIMALS.some((a) => a.id === params.get("animal")) ? params.get("animal") : "",
     service: SERVICE_LABELS[params.get("service")] ? params.get("service") : "",
     maxPrice: "",
     date: /^\d{4}-\d{2}-\d{2}$/.test(params.get("date") ?? "") ? params.get("date") : "",
     endDate: /^\d{4}-\d{2}-\d{2}$/.test(params.get("endDate") ?? "") ? params.get("endDate") : "",
   });
-  const set = (key) => (value) => setFilters((prev) => ({ ...prev, [key]: value, ...(key === "province" ? { district: "" } : {}) }));
-
-  const provinces = [...new Set(SITTERS.map((s) => s.province))];
-  const districts = [...new Set(SITTERS.filter((s) => s.province === filters.province).map((s) => s.district))];
+  const set = (key) => (value) => setFilters((prev) => ({ ...prev, [key]: value }));
 
   const results = useMemo(() => {
     const max = Number(filters.maxPrice) || Infinity;
@@ -53,26 +52,19 @@ export default function SitterSearch() {
     }))
       .filter(({ sitter, matched }) => matched.length > 0
         && (!filters.province || sitter.province === filters.province)
-        && (!filters.district || sitter.district === filters.district)
+        && (!filters.ward || sitter.ward === filters.ward)
         && weekdays.every((weekday) => !sitter.offDays.includes(weekday)))
       .sort((a, b) => b.sitter.rating - a.sitter.rating);
   }, [filters]);
 
-  const reset = () => setFilters({ province: "", district: "", animal: "", service: "", maxPrice: "", date: "", endDate: "" });
+  const reset = () => setFilters({ province: "", ward: "", animal: "", service: "", maxPrice: "", date: "", endDate: "" });
 
   return (
     <>
       <div className="rounded-[28px] border-2 border-cocoa bg-white p-5 shadow-soft sm:p-6">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Select label="Tỉnh / Thành phố" value={filters.province} onChange={set("province")}>
-            <option value="">Tất cả</option>
-            {provinces.map((p) => <option key={p}>{p}</option>)}
-          </Select>
-          <Select label="Quận / Huyện" value={filters.district} onChange={set("district")}>
-            <option value="">{filters.province ? "Tất cả" : "Chọn tỉnh trước"}</option>
-            {districts.map((d) => <option key={d}>{d}</option>)}
-          </Select>
-          <Select label="Dịch vụ" value={filters.service} onChange={set("service")}>
+          <AddressSelects Control={Select} any="Tất cả" province={filters.province} ward={filters.ward} onChange={(place) => setFilters((prev) => ({ ...prev, ...place }))} />
+          <Select label="Dịch vụ" value={filters.service} onChange={(event) => set("service")(event.target.value)}>
             <option value="">Tất cả</option>
             {Object.entries(SERVICE_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </Select>
@@ -140,7 +132,7 @@ export default function SitterSearch() {
                     <h2 className="text-2xl font-extrabold">{sitter.name}</h2>
                     <p className="flex items-center gap-1.5 text-sm text-cocoa/75">
                       <Icon name="pin" className="size-4 shrink-0" />
-                      {sitter.district}, {sitter.province}
+                      {placeText(sitter.ward, sitter.province)}
                     </p>
                     <p className="mt-1 flex flex-wrap items-center gap-x-3 text-sm font-bold">
                       <span className="flex items-center gap-1"><Icon name="star" filled className="size-4 text-[#ffb400]" />{sitter.rating} ({sitter.ratingCount})</span>

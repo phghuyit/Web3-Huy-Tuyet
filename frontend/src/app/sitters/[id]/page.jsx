@@ -10,6 +10,7 @@ import { ANIMALS, formatVnd } from "@/lib/mock/home";
 import { getSitter, SERVICE_LABELS, SERVICE_UNITS, SITTERS } from "@/lib/mock/sitters";
 import BookingButton from "./_components/BookingButton";
 import SitterAvatar from "../_components/SitterAvatar";
+import { placeText } from "@/lib/address";
 
 export const generateStaticParams = () => SITTERS.map((sitter) => ({ id: sitter.id }));
 
@@ -34,7 +35,7 @@ async function SitterProfile({ params }) {
           <SitterAvatar sitter={sitter} className="size-28 bg-white" />
           <div className="min-w-0 flex-1">
             <h1 className="text-4xl font-extrabold">{sitter.name}</h1>
-            <p className="mt-1 flex items-center gap-1.5"><Icon name="pin" className="size-4" />{sitter.district}, {sitter.province}</p>
+            <p className="mt-1 flex items-center gap-1.5"><Icon name="pin" className="size-4" />{placeText(sitter.ward, sitter.province)}</p>
             <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 font-bold">
               <span className="flex items-center gap-1"><Icon name="star" filled className="size-5 text-[#ffb400]" />{sitter.rating} ({sitter.ratingCount} đánh giá)</span>
               <span>{sitter.experienceYears} năm kinh nghiệm</span>

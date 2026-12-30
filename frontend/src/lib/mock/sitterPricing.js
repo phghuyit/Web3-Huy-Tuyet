@@ -47,7 +47,7 @@ export const MOCK_SITTER_PRICING = [
 
 // Khoảng giá phổ biến ở khu vực của bảo mẫu (mẫu). key = serviceType + "-" + animal
 export const MOCK_MARKET_RATES = {
-  area: "Quận 3",
+  area: "Phường Nhiêu Lộc",
   ranges: {
     "BOARDING-dog": [250000, 380000],
     "BOARDING-cat": [200000, 300000],

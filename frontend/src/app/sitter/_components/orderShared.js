@@ -42,7 +42,7 @@ export const fmtTime = (iso) => {
 
 // Lưu trú, Tắm: bé tới nhà bảo mẫu. Dắt dạo, Ghé thăm: bảo mẫu tới nhà khách
 export const AT_SITTER_HOME = ["BOARDING", "GROOMING"];
-export const orderPlace = (order) => (AT_SITTER_HOME.includes(order.service) ? "Tại nhà bạn" : `Nhà khách · ${order.district}`);
+export const orderPlace = (order) => (AT_SITTER_HOME.includes(order.service) ? "Tại nhà bạn" : `Nhà khách · ${order.ward}`);
 
 // "24/12 → 26/12" hoặc "23/12 · 17:00 – 17:45"
 export const orderDates = (order) =>

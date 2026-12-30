@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import AddressSelects from "@/components/ui/AddressSelects";
 import Field from "@/components/ui/Field";
 import { SubmitButton } from "@/components/ui/Form";
+import { placeText } from "@/lib/address";
 import { useSession } from "@/lib/session";
 import { CatFace } from "@/components/art/Mascots";
 import Icon from "@/components/ui/Icon";
@@ -38,7 +40,7 @@ export default function ProfileForm() {
     name: user.name ?? "",
     phone: user.phone ?? "",
     address: user.address ?? "",
-    district: user.district ?? "",
+    ward: user.ward ?? "",
     province: user.province ?? "",
     emergencyName: user.emergencyName ?? "",
     emergencyPhone: user.emergencyPhone ?? "",
@@ -57,11 +59,11 @@ export default function ProfileForm() {
     },
   });
 
-  const addressParts = [f.address, f.district, f.province].filter((v) => v.trim()).length;
+  const addressParts = [f.address, f.ward, f.province].filter((v) => v.trim()).length;
   const errors = {
     name: f.name.trim().length < 2 ? "Nhập họ tên của bạn (ít nhất 2 ký tự)." : "",
     phone: f.phone.trim() && !phoneOk(f.phone) ? "Số điện thoại gồm 10 số, bắt đầu bằng 0." : "",
-    address: addressParts > 0 && addressParts < 3 ? "Nhập đủ địa chỉ, quận/huyện và tỉnh/thành phố, hoặc để trống cả ba." : "",
+    address: addressParts > 0 && addressParts < 3 ? "Nhập đủ địa chỉ, tỉnh/thành phố và phường/xã, hoặc để trống cả ba." : "",
     emergencyPhone: f.emergencyPhone.trim() && !phoneOk(f.emergencyPhone) ? "Số điện thoại gồm 10 số, bắt đầu bằng 0." : f.emergencyName.trim() && !f.emergencyPhone.trim() ? "Nhập số điện thoại người liên hệ." : "",
     emergencyName: f.emergencyPhone.trim() && !f.emergencyName.trim() ? "Nhập tên người liên hệ." : "",
   };
@@ -85,13 +87,13 @@ export default function ProfileForm() {
   };
   const show = (key) => (tried ? errors[key] : "");
 
-  const previewText = [f.address, f.district, f.province].map((v) => v.trim()).filter(Boolean).join(", ");
+  const previewText = placeText(f.address, f.ward, f.province);
   // Mức hoàn thiện tính trên thông tin đã lưu (không tính phần đang gõ dở)
   const steps = [
     { text: "Ảnh đại diện", ok: Boolean(user.avatar) },
     { text: "Số điện thoại", ok: Boolean(user.phone) },
     { text: "Liên hệ khẩn cấp", ok: Boolean(user.emergencyName && user.emergencyPhone) },
-    { text: "Địa chỉ mặc định", ok: Boolean(user.address && user.district && user.province), tab: "home" },
+    { text: "Địa chỉ mặc định", ok: Boolean(user.address && user.ward && user.province), tab: "home" },
     { text: "Tài khoản nhận hoàn tiền", ok: Boolean(user.bankName && user.bankAccount && user.bankHolder), tab: "bank" },
   ];
   const done = steps.filter((st) => st.ok).length;
@@ -172,8 +174,14 @@ export default function ProfileForm() {
             </div>
             <Field label="Địa chỉ nhà" name="address" autoComplete="street-address" maxLength={255} placeholder="Số nhà, tên đường" {...bind("address")} error={show("address")} />
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Quận / Huyện" name="district" maxLength={100} {...bind("district")} />
-              <Field label="Tỉnh / Thành phố" name="province" maxLength={100} {...bind("province")} />
+              <AddressSelects
+                province={f.province}
+                ward={f.ward}
+                onChange={(place) => {
+                  setF((prev) => ({ ...prev, ...place }));
+                  setSaved(false);
+                }}
+              />
             </div>
           </div>
           <aside className="rounded-3xl border-2 border-cocoa/15 bg-peach/40 p-6">

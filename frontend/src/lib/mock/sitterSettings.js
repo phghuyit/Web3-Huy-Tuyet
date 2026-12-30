@@ -19,7 +19,7 @@ export const MOCK_SITTER_SETTINGS = {
     isAcceptingBookings: true, // SitterProfile.isAcceptingBookings
     autoAccept: false, // backend chưa hỗ trợ tự nhận đơn
     responseTime: "2h", // thời gian phản hồi mong muốn
-    serviceAreas: ["Quận 1", "Quận 3", "Quận 10", "Phú Nhuận", "Bình Thạnh"],
+    serviceAreas: ["Phường Sài Gòn", "Phường Nhiêu Lộc", "Phường Xuân Hòa", "Phường Hòa Hưng", "Phường Phú Nhuận", "Phường Bình Thạnh"],
     animals: ["dog", "cat"],
     maxPets: 2, // số bé tối đa ở cùng lúc (mặc định khi mở lịch rảnh)
   },
@@ -36,8 +36,6 @@ export const RESPONSE_TIMES = [
   { id: "6h", label: "Trong 6 giờ" },
   { id: "12h", label: "Trong 12 giờ" },
 ];
-
-export const DISTRICTS = ["Quận 1", "Quận 3", "Quận 5", "Quận 7", "Quận 10", "Bình Thạnh", "Phú Nhuận", "Gò Vấp", "Tân Bình", "Thủ Đức"];
 
 // Phiên đăng nhập
 export const MOCK_SESSIONS = [

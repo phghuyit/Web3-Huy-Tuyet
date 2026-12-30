@@ -164,9 +164,10 @@ export function DataState({ status, reload, label = "Đang tải…", children }
 }
 
 // Nhóm nút lọc dạng viên (radio): đang chọn nền tím nhạt, chữ tím đậm
-export function FilterPills({ label, options, value, onChange, name }) {
+// wrap=false: luôn một hàng ngang, kéo/cuộn ngang khi không đủ chỗ (vd cột danh sách hẹp)
+export function FilterPills({ label, options, value, onChange, name, wrap = true }) {
   return (
-    <div role="radiogroup" aria-label={label} className="-mx-1 flex gap-2 overflow-x-auto px-1 py-1 [scrollbar-width:none] sm:flex-wrap">
+    <div role="radiogroup" aria-label={label} className={`-mx-1 flex gap-2 overflow-x-auto overscroll-x-contain px-1 py-1 [scrollbar-width:none] ${wrap ? "sm:flex-wrap" : ""}`}>
       {options.map((option) => (
         <label
           key={option.id}
