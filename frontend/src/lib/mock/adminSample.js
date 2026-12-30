@@ -51,11 +51,11 @@ export function createAdminSample(now) {
   ];
   const userOf = (id) => users.find((u) => u.id === id);
 
-  const HCM = "TP. Hồ Chí Minh";
-  const sitter = (userId, kycStatus, years, [province, district, addressDetail], [bankName, bankAccountNo], more) => {
+  const HCM = "Thành phố Hồ Chí Minh";
+  const sitter = (userId, kycStatus, years, [province, ward, addressDetail], [bankName, bankAccountNo], more) => {
     const { fullName, email, phone } = userOf(userId);
     return {
-      userId, fullName, email, phone, kycStatus, experienceYears: years, province, district, addressDetail,
+      userId, fullName, email, phone, kycStatus, experienceYears: years, province, ward, addressDetail,
       bankName, bankAccountNo, bankAccountHolder: bankName && fullName.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toUpperCase(),
       certifications: "Sơ cứu thú cưng cơ bản", bio: "", kycDocumentUrls: [ID_FRONT, ID_BACK], facilityPhotoUrls: [],
       kycSubmittedAt: null, kycReviewedAt: null, kycReviewedBy: null, kycRejectReason: null, ...more,
@@ -63,23 +63,23 @@ export function createAdminSample(now) {
   };
   const verified = (days, facilityPhotoUrls) => ({ facilityPhotoUrls, kycSubmittedAt: at(-days, 14), kycReviewedAt: at(-days + 1, 10), kycReviewedBy: days % 2 ? "ho-tro" : "quan-tri" });
   const sitters = [
-    sitter("thi-mai", "PENDING", 3, [HCM, "Bình Thạnh", "24/7 đường Mẫu, phường 25"], ["Vietcombank", "0000 1111 01"], {
+    sitter("thi-mai", "PENDING", 3, [HCM, "Phường Thạnh Mỹ Tây", "24/7 đường Mẫu"], ["Vietcombank", "0000 1111 01"], {
       kycSubmittedAt: ago(76), kycDocumentUrls: [ID_FRONT, ID_BACK, CERT], facilityPhotoUrls: ["/sitters/living2.jpg", "/sitters/bedroom.jpg", "/sitters/balcony.jpg"],
       bio: "Mình nuôi mèo từ nhỏ và đã trông giúp mèo cho hàng xóm khoảng 3 năm. Nhà có phòng riêng cho mèo, cửa sổ đều có lưới.",
     }),
-    sitter("gia-huy", "PENDING", 5, ["Hà Nội", "Cầu Giấy", "Số 12 ngõ Mẫu"], ["Techcombank", "0000 1111 02"], {
+    sitter("gia-huy", "PENDING", 5, ["Thành phố Hà Nội", "Phường Cầu Giấy", "Số 12 ngõ Mẫu"], ["Techcombank", "0000 1111 02"], {
       kycSubmittedAt: ago(45), certifications: "Huấn luyện chó cơ bản, Sơ cứu thú cưng cơ bản", kycDocumentUrls: [ID_FRONT, ID_BACK, CERT], facilityPhotoUrls: ["/sitters/house3.jpg", "/sitters/terrace.jpg"],
       bio: "Từng làm ở trung tâm huấn luyện chó. Nhận chăm chó lớn, có sân rộng để bé chạy.",
     }),
-    sitter("thanh-tung", "PENDING", 1, [HCM, "Gò Vấp", null], ["MB Bank", "0000 1111 03"], { kycSubmittedAt: ago(9), certifications: "", facilityPhotoUrls: ["/sitters/bedroom2.jpg"], bio: "Sinh viên thú y năm 3, rảnh buổi chiều và cuối tuần." }),
-    sitter("lan-anh", "VERIFIED", 4, [HCM, "Quận 3", "15 đường Mẫu"], ["Vietcombank", "0000 2222 01"], verified(238, ["/sitters/house2.jpg", "/sitters/living1.jpg", "/sitters/terrace.jpg"])),
-    sitter("thu-ha", "VERIFIED", 3, [HCM, "Quận 7", "Căn hộ Mẫu, tầng 8"], ["Techcombank", "0000 2222 02"], verified(221, ["/sitters/living2.jpg", "/sitters/bedroom.jpg"])),
-    sitter("minh-tuan", "VERIFIED", 6, [HCM, "Thủ Đức", "88 đường Mẫu"], ["ACB", "0000 2222 03"], verified(194, ["/sitters/house1.jpg", "/sitters/living3.jpg"])),
-    sitter("ngoc-mai", "VERIFIED", 2, ["Hà Nội", "Cầu Giấy", "Số 5 phố Mẫu"], ["BIDV", "0000 2222 04"], verified(173, ["/sitters/living2.jpg", "/sitters/bedroom2.jpg"])),
-    sitter("duc-minh", "VERIFIED", 5, ["Hà Nội", "Đống Đa", "Số 40 phố Mẫu"], ["VPBank", "0000 2222 05"], verified(148, ["/sitters/living3.jpg", "/sitters/house3.jpg"])),
+    sitter("thanh-tung", "PENDING", 1, [HCM, "Phường Gò Vấp", null], ["MB Bank", "0000 1111 03"], { kycSubmittedAt: ago(9), certifications: "", facilityPhotoUrls: ["/sitters/bedroom2.jpg"], bio: "Sinh viên thú y năm 3, rảnh buổi chiều và cuối tuần." }),
+    sitter("lan-anh", "VERIFIED", 4, [HCM, "Phường Xuân Hòa", "15 đường Mẫu"], ["Vietcombank", "0000 2222 01"], verified(238, ["/sitters/house2.jpg", "/sitters/living1.jpg", "/sitters/terrace.jpg"])),
+    sitter("thu-ha", "VERIFIED", 3, [HCM, "Phường Tân Mỹ", "Căn hộ Mẫu, tầng 8"], ["Techcombank", "0000 2222 02"], verified(221, ["/sitters/living2.jpg", "/sitters/bedroom.jpg"])),
+    sitter("minh-tuan", "VERIFIED", 6, [HCM, "Phường Thủ Đức", "88 đường Mẫu"], ["ACB", "0000 2222 03"], verified(194, ["/sitters/house1.jpg", "/sitters/living3.jpg"])),
+    sitter("ngoc-mai", "VERIFIED", 2, ["Thành phố Hà Nội", "Phường Cầu Giấy", "Số 5 phố Mẫu"], ["BIDV", "0000 2222 04"], verified(173, ["/sitters/living2.jpg", "/sitters/bedroom2.jpg"])),
+    sitter("duc-minh", "VERIFIED", 5, ["Thành phố Hà Nội", "Phường Đống Đa", "Số 40 phố Mẫu"], ["VPBank", "0000 2222 05"], verified(148, ["/sitters/living3.jpg", "/sitters/house3.jpg"])),
     // Đổi ngân hàng, chưa nhập lại: minh họa trường hợp chưa chi trả được
-    sitter("bich-van", "VERIFIED", 3, ["Đà Nẵng", "Hải Châu", "Số 9 đường Mẫu"], [null, null], verified(129, ["/sitters/balcony.jpg", "/sitters/terrace.jpg"])),
-    sitter("hong-nhung", "REJECTED", 2, [HCM, "Tân Bình", "31 đường Mẫu"], ["Sacombank", "0000 1111 04"], { kycSubmittedAt: at(-8, 15), kycReviewedAt: at(-7, 9), kycReviewedBy: "ho-tro", kycRejectReason: "Ảnh mặt sau giấy tờ bị mờ, không đọc được. Bạn chụp lại rồi gửi duyệt nhé." }),
+    sitter("bich-van", "VERIFIED", 3, ["Thành phố Đà Nẵng", "Phường Hải Châu", "Số 9 đường Mẫu"], [null, null], verified(129, ["/sitters/balcony.jpg", "/sitters/terrace.jpg"])),
+    sitter("hong-nhung", "REJECTED", 2, [HCM, "Phường Tân Bình", "31 đường Mẫu"], ["Sacombank", "0000 1111 04"], { kycSubmittedAt: at(-8, 15), kycReviewedAt: at(-7, 9), kycReviewedBy: "ho-tro", kycRejectReason: "Ảnh mặt sau giấy tờ bị mờ, không đọc được. Bạn chụp lại rồi gửi duyệt nhé." }),
     sitter("quoc-viet", "DRAFT", 0, [null, null, null], [null, null], { kycDocumentUrls: [], certifications: "" }),
   ];
 

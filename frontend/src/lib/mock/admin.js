@@ -6,7 +6,7 @@
 export const ADMIN_USERS = [];
 
 // TODO(identity-pet-service): GET sitter_profiles kèm email, họ tên của users
-// { userId, fullName, email, phone, bio, experienceYears, certifications, province, district, addressDetail,
+// { userId, fullName, email, phone, bio, experienceYears, certifications, province, ward, addressDetail,
 //   facilityPhotoUrls: [url], kycDocumentUrls: [url], bankName, bankAccountNo, bankAccountHolder,
 //   kycStatus: "DRAFT" | "PENDING" | "VERIFIED" | "REJECTED", kycSubmittedAt, kycReviewedAt, kycReviewedBy, kycRejectReason }
 export const ADMIN_SITTER_PROFILES = [];
@@ -17,7 +17,9 @@ export const ADMIN_SITTER_PROFILES = [];
 //   acceptedAt, paymentExpiresAt, confirmedAt, freeCancelUntil, sitterStartAt, sitterCompletedAt,
 //   rejectedAt, expiredAt, cancelledAt, cancelledBy, cancelReason, isLateCancellation,
 //   details: [{ id, serviceType: "BOARDING" | "WALKING" | "GROOMING" | "DROP_IN", startDate, endDate, units, subtotalAmount }],
-//   careLogs: [{ id, activityType, description, mediaUrls: [url], loggedAt }] }
+//   careLogs: [{ id, activityType, description, mediaUrls: [url], loggedAt }],
+//   statusChanges: [{ from, to, reason, at, by }] }
+// Lưu ý: statusChanges (Admin sửa trạng thái đơn) chưa có bảng/cột trong booking-service, nhóm cần thống nhất nơi lưu.
 export const ADMIN_BOOKINGS = [];
 
 // TODO(payment-service): GET payment_transactions
