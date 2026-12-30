@@ -3,9 +3,10 @@
 import { useState } from "react";
 import { useAdmin } from "@/lib/admin";
 import { CareLogs, ServiceLines, Timeline } from "../../_components/BookingParts";
-import { byTime, dateTime, matches, money } from "../../_components/format";
+import { LOCKED_REASON, statusOptions } from "../../_components/bookingStatus";
+import { byTime, dateTime, matches, money, useNow } from "../../_components/format";
 import { BOOKING_STATUS, CANCELLED_BY, PAYOUT_STATUS, REFUND_STATUS } from "../../_components/labels";
-import { Button, Card, ConfirmDialog, Dialog, Empty, Facts, PageHeader, SearchBox, Status, Table, Tabs } from "../../_components/ui";
+import { Button, Card, ConfirmDialog, Dialog, Empty, Facts, Field, PageHeader, SearchBox, Status, Table, Tabs, TextButton } from "../../_components/ui";
 
 const GROUPS = [
   { id: "ALL", label: "Tất cả", has: Object.keys(BOOKING_STATUS) },
@@ -17,7 +18,43 @@ const GROUPS = [
 ];
 const CANCELLABLE = ["PENDING_SITTER", "AWAITING_PAYMENT", "CONFIRMED", "IN_PROGRESS"];
 
-function Detail({ booking, onClose, onCancel }) {
+const EFFECT = {
+  PENDING_SITTER: "Bảo mẫu có tối đa 24 giờ để phản hồi lại đơn này.",
+  AWAITING_PAYMENT: "Ghi nhận bảo mẫu đã nhận đơn. Khách có tối đa 12 giờ để thanh toán.",
+  REJECTED: "Ghi nhận bảo mẫu từ chối đơn. Đơn sẽ đóng lại.",
+  CONFIRMED: "Đơn trở về bước chờ bảo mẫu bắt đầu chăm sóc.",
+  IN_PROGRESS: "Ghi nhận bảo mẫu đang chăm sóc bé.",
+};
+
+function StatusDialog({ booking, options, payment, onClose }) {
+  const { changeBookingStatus } = useAdmin();
+  const [status, setStatus] = useState(options[0]);
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState("");
+  const fee = Math.round((payment?.amount ?? 0) * 0.1);
+  const submit = () => {
+    if (!reason.trim()) return setError("Hãy nhập lý do đổi trạng thái.");
+    changeBookingStatus(booking.id, status, reason.trim());
+    onClose();
+  };
+  return (
+    <Dialog title={`Sửa trạng thái đơn ${booking.bookingCode}`} onClose={onClose} footer={<><Button onClick={onClose}>Quay lại</Button><Button kind="primary" onClick={submit}>Lưu trạng thái</Button></>}>
+      <div className="space-y-4">
+        <p className="flex items-center gap-2"><span className="text-admin-mute">Hiện tại</span><Status map={BOOKING_STATUS} value={booking.status} /></p>
+        <Field as="select" label="Trạng thái mới" value={status} onChange={(e) => setStatus(e.target.value)}>
+          {options.map((id) => <option key={id} value={id}>{BOOKING_STATUS[id][0]}</option>)}
+        </Field>
+        <p className="rounded-lg bg-[#e1ebfb] px-3.5 py-3 text-[#23509c]">
+          {status === "COMPLETED" ? `Bảo mẫu nhận ${money(payment.amount - fee)}, phí sàn ${money(fee)}. Tiền được giữ 3 ngày trước khi chi trả.` : EFFECT[status]}
+          {booking.status === "COMPLETED" && " Khoản tiền đang giữ cho bảo mẫu sẽ được gỡ và tính lại khi đơn hoàn thành."}
+        </p>
+        <Field as="textarea" rows={3} label="Lý do" placeholder="Ví dụ: ứng dụng của bảo mẫu bị lỗi, không bấm hoàn thành được" value={reason} error={error} onChange={(e) => { setReason(e.target.value); setError(""); }} />
+      </div>
+    </Dialog>
+  );
+}
+
+function Detail({ booking, options, onClose, onCancel, onEdit }) {
   const { payments, refunds } = useAdmin();
   const payment = payments.find((p) => p.bookingId === booking.id && p.status === "SUCCESS");
   const bookingRefunds = refunds.filter((r) => r.bookingId === booking.id); // có thể có thêm phiếu của giao dịch trả trùng
@@ -26,7 +63,13 @@ function Detail({ booking, onClose, onCancel }) {
       wide
       title={`Đơn ${booking.bookingCode}`}
       onClose={onClose}
-      footer={CANCELLABLE.includes(booking.status) && <Button kind="danger" onClick={onCancel}>Hủy đơn</Button>}
+      footer={
+        <>
+          {options.length === 0 && LOCKED_REASON[booking.status] && <p className="mr-auto self-center text-[13px] text-admin-mute">{LOCKED_REASON[booking.status]}</p>}
+          {CANCELLABLE.includes(booking.status) && <Button kind="danger" onClick={onCancel}>Hủy đơn</Button>}
+          {options.length > 0 && <Button kind="primary" icon="edit" onClick={onEdit}>Sửa trạng thái</Button>}
+        </>
+      }
     >
       <div className="space-y-6">
         <div className="flex flex-wrap items-center gap-2">
@@ -60,13 +103,14 @@ export default function AdminBookings() {
   const { bookings, payments, cancelBooking, queries, setQuery } = useAdmin();
   const query = queries.bookings ?? "";
   const [tab, setTab] = useState("ALL");
-  const [openId, setOpenId] = useState(null);
-  const [cancelling, setCancelling] = useState(false);
+  const now = useNow();
+  const [view, setView] = useState(null); // { id, mode: "detail" | "cancel" | "status", back: đóng thì quay về chi tiết }
 
   const group = GROUPS.find((g) => g.id === tab);
   const rows = bookings.filter((b) => group.has.includes(b.status) && matches(query, b.bookingCode, b.customerName, b.sitterName, b.customerPhone)).sort(byTime("createdAt", -1));
-  const booking = bookings.find((b) => b.id === openId);
+  const booking = bookings.find((b) => b.id === view?.id);
   const paid = booking && payments.find((p) => p.bookingId === booking.id && p.status === "SUCCESS");
+  const closeAction = () => setView(view.back ? { id: view.id, mode: "detail" } : null);
 
   return (
     <>
@@ -79,7 +123,7 @@ export default function AdminBookings() {
           key={`${tab}-${query}`}
           caption="Danh sách đơn đặt lịch"
           rows={rows}
-          onSelect={(b) => setOpenId(b.id)}
+          onSelect={(b) => setView({ id: b.id, mode: "detail" })}
           empty={<Empty icon="calendar" title={query ? "Không tìm thấy đơn phù hợp" : "Chưa có đơn đặt lịch"} />}
           columns={[
             { label: "Mã đơn", cell: (b) => <strong className="font-semibold">{b.bookingCode}</strong> },
@@ -88,17 +132,22 @@ export default function AdminBookings() {
             { label: "Bắt đầu", cell: (b) => dateTime(b.serviceStartAt) },
             { label: "Tổng tiền", right: true, cell: (b) => money(b.totalAmount) },
             { label: "Trạng thái", cell: (b) => <Status map={BOOKING_STATUS} value={b.status} /> },
+            {
+              label: "Thao tác",
+              cell: (b) => statusOptions(b, payments, now).length > 0 && <TextButton aria-label={`Sửa trạng thái đơn ${b.bookingCode}`} onClick={(e) => { e.stopPropagation(); setView({ id: b.id, mode: "status" }); }}>Sửa trạng thái</TextButton>,
+            },
           ]}
         />
       </Card>
-      {booking && !cancelling && <Detail booking={booking} onClose={() => setOpenId(null)} onCancel={() => setCancelling(true)} />}
-      {booking && cancelling && (
+      {view?.mode === "detail" && <Detail booking={booking} options={statusOptions(booking, payments, now)} onClose={() => setView(null)} onCancel={() => setView({ ...view, mode: "cancel", back: true })} onEdit={() => setView({ ...view, mode: "status", back: true })} />}
+      {view?.mode === "status" && <StatusDialog booking={booking} options={statusOptions(booking, payments, now)} payment={paid} onClose={closeAction} />}
+      {view?.mode === "cancel" && (
         <ConfirmDialog
           title={`Hủy đơn ${booking.bookingCode}`}
           action="Hủy đơn"
           kind="danger"
           field={{ label: "Lý do hủy", placeholder: "Khách và bảo mẫu sẽ đọc được lý do này", required: "Hãy nhập lý do hủy đơn." }}
-          onClose={() => setCancelling(false)}
+          onClose={closeAction}
           onConfirm={(reason) => cancelBooking(booking.id, reason)}
         >
           {paid ? <>Khách đã thanh toán. Hệ thống sẽ tạo phiếu hoàn 100%, tức <strong className="font-semibold">{money(paid.amount)}</strong>, và không chi trả cho bảo mẫu.</> : "Khách chưa thanh toán nên không phát sinh hoàn tiền."} Đơn đã hủy không mở lại được.

@@ -29,6 +29,8 @@ let sample;
 const getSample = () => (sample ??= createAdminSample(Date.now()));
 const noSubscribe = () => () => {};
 
+const HOUR = 3600e3;
+const isoAt = (ms) => new Date(ms).toISOString();
 const nowIso = () => new Date().toISOString();
 const patch = (list, match, changes) => list.map((item) => (match(item) ? { ...item, ...(typeof changes === "function" ? changes(item) : changes) } : item));
 
@@ -51,6 +53,39 @@ const newRefund = (payment, amount, reason, payerName) => ({
   requestedAt: nowIso(),
   completedAt: null,
 });
+
+// Mốc thời gian của đơn sau khi Admin đổi trạng thái: thêm mốc còn thiếu, bỏ mốc của các bước sau
+function bookingTimes(booking, status) {
+  const now = Date.now();
+  const at = isoAt(now);
+  const start = new Date(booking.serviceStartAt).getTime();
+  switch (status) {
+    case "PENDING_SITTER":
+      return { sitterResponseDeadline: isoAt(Math.min(now + 24 * HOUR, start)), acceptedAt: null, paymentExpiresAt: null, rejectedAt: null, expiredAt: null };
+    case "AWAITING_PAYMENT":
+      return { acceptedAt: at, paymentExpiresAt: isoAt(Math.min(now + 12 * HOUR, start - 2 * HOUR)), rejectedAt: null, expiredAt: null };
+    case "REJECTED":
+      return { rejectedAt: at };
+    case "CONFIRMED": {
+      const confirmedAt = booking.confirmedAt ?? at;
+      return { confirmedAt, freeCancelUntil: isoAt(Math.min(start, Math.max(start - 24 * HOUR, new Date(confirmedAt).getTime() + HOUR / 2))), sitterStartAt: null };
+    }
+    case "IN_PROGRESS":
+      return { sitterStartAt: booking.sitterStartAt ?? at, sitterCompletedAt: null };
+    case "COMPLETED":
+      return { sitterStartAt: booking.sitterStartAt ?? at, sitterCompletedAt: at };
+    default:
+      return {};
+  }
+}
+
+// Vào COMPLETED: chia 10% phí sàn, 90% bảo mẫu và giữ 3 ngày. Rời COMPLETED: bỏ quyết toán.
+function settlement(payment, status) {
+  if (status !== "COMPLETED") return { settlementType: null, settledAt: null, platformFee: 0, sitterEarning: 0, payoutAvailableAt: null, payoutStatus: "NONE" };
+  const platformFee = Math.round(payment.amount * 0.1);
+  const now = Date.now();
+  return { settlementType: "COMPLETED", settledAt: isoAt(now), platformFee, sitterEarning: payment.amount - platformFee, payoutAvailableAt: isoAt(now + 72 * HOUR), payoutStatus: "HOLDING" };
+}
 
 export function AdminProvider({ children }) {
   const { user } = useSession();
@@ -84,6 +119,18 @@ export function AdminProvider({ children }) {
         })),
 
       setUserStatus: (id, status) => update((d) => ({ users: patch(d.users, (u) => u.id === id, { status }) })),
+
+      // Admin sửa trạng thái đơn thay bảo mẫu, luôn lưu lý do. Các bước được phép nằm ở statusOptions (bookingStatus.js)
+      changeBookingStatus: (id, status, reason) =>
+        update((d) => {
+          const booking = d.bookings.find((b) => b.id === id);
+          const change = { from: booking.status, to: status, reason, at: nowIso(), by: adminId };
+          const settles = status === "COMPLETED" || booking.status === "COMPLETED";
+          return {
+            bookings: patch(d.bookings, (b) => b.id === id, { ...bookingTimes(booking, status), status, statusChanges: [...(booking.statusChanges ?? []), change] }),
+            payments: settles ? patch(d.payments, (p) => p.bookingId === id && p.status === "SUCCESS", (p) => settlement(p, status)) : d.payments,
+          };
+        }),
 
       // Admin hủy đơn: khách đã trả tiền thì hoàn 100% và không chi trả cho bảo mẫu
       cancelBooking: (id, reason) =>

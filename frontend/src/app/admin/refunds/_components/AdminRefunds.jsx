@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useAdmin } from "@/lib/admin";
 import { byTime, dateTime, matches, money, span, sum, useNow } from "../../_components/format";
+import { InvoiceDialog, refundInvoice } from "../../_components/Invoice";
 import { REFUND_METHOD, REFUND_REASON, REFUND_STATUS } from "../../_components/labels";
 import { Button, Card, ConfirmDialog, Dialog, Empty, Facts, Field, PageHeader, SearchBox, Status, Table, Tabs } from "../../_components/ui";
 
@@ -23,8 +24,8 @@ function ReopenDialog({ refund, onClose }) {
   );
 }
 
-function Panel({ refund, customer }) {
-  const { completeRefund, failRefund, adminName } = useAdmin();
+function Panel({ refund, customer, onCompleted }) {
+  const { completeRefund, failRefund, adminName, payments } = useAdmin();
   const [method, setMethod] = useState(refund.method);
   const [ref, setRef] = useState("");
   const [error, setError] = useState("");
@@ -55,6 +56,7 @@ function Panel({ refund, customer }) {
           ["Người xử lý", adminName(refund.processedByAdminId)],
         ].filter(([, value]) => value !== false)}
       />
+      {refund.status === "COMPLETED" && <Button kind="primary" icon="download" className="w-full" onClick={() => setDialog("invoice")}>Xuất hóa đơn</Button>}
       {refund.status === "FAILED" && (
         <>
           <p className="rounded-lg bg-[#fce4e2] px-3.5 py-3 text-[#8c2019]"><strong className="font-semibold">Lý do lỗi:</strong> {refund.failureReason}</p>
@@ -78,11 +80,16 @@ function Panel({ refund, customer }) {
             <Button type="submit" kind="primary" className="flex-1" disabled={noBank}>Xác nhận đã hoàn</Button>
             <Button kind="danger" onClick={() => setDialog("fail")}>Báo lỗi</Button>
           </div>
+          <div>
+            <Button kind="primary" icon="download" className="w-full" disabled>Xuất hóa đơn</Button>
+            <p className="mt-1.5 text-center text-[13px] text-admin-mute">Xuất được sau khi xác nhận đã hoàn.</p>
+          </div>
         </form>
       )}
+      {dialog === "invoice" && <InvoiceDialog invoice={refundInvoice({ refund, customer, payment: payments.find((p) => p.id === refund.paymentTransactionId), processedBy: adminName(refund.processedByAdminId) })} onClose={() => setDialog(null)} />}
       {dialog === "reopen" && <ReopenDialog refund={refund} onClose={() => setDialog(null)} />}
       {dialog === "complete" && (
-        <ConfirmDialog title="Xác nhận đã hoàn tiền" action="Xác nhận đã hoàn" onClose={() => setDialog(null)} onConfirm={() => completeRefund(refund.id, { transferRef: ref.trim(), method })}>
+        <ConfirmDialog title="Xác nhận đã hoàn tiền" action="Xác nhận đã hoàn" onClose={() => setDialog(null)} onConfirm={() => { completeRefund(refund.id, { transferRef: ref.trim(), method }); onCompleted(); }}>
           Ghi nhận đã hoàn <strong className="font-semibold">{money(refund.amount)}</strong> cho <strong className="font-semibold">{customer}</strong>, mã giao dịch <strong className="font-semibold">{ref.trim()}</strong>. Thao tác này không sửa lại được.
         </ConfirmDialog>
       )}
@@ -133,7 +140,7 @@ export default function AdminRefunds() {
               ]}
             />
           </Card>
-          <Panel key={`${current.id}-${current.status}`} refund={current} customer={customerOf(current)} />
+          <Panel key={`${current.id}-${current.status}`} refund={current} customer={customerOf(current)} onCompleted={() => { setPicked(current.id); setTab("COMPLETED"); }} />
         </div>
       )}
     </>

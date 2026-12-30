@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useAdmin } from "@/lib/admin";
 import { byTime, dateTime, money, span, sum, useNow } from "../../_components/format";
+import { InvoiceDialog, payoutInvoice } from "../../_components/Invoice";
 import { Button, Card, ConfirmDialog, Empty, Facts, Field, Kpi, PageHeader, Person, Table, Tabs } from "../../_components/ui";
 
 // Gom các giao dịch theo sitter_id
@@ -45,12 +46,16 @@ function PayPanel({ group, onPaid }) {
           {group.items.map((p) => (
             <li key={p.id} className="flex items-center justify-between gap-3 py-2.5">
               <span><strong className="block font-semibold">{p.bookingCode}</strong><span className="text-[13px] text-admin-mute">Hoàn thành {dateTime(p.settledAt)}</span></span>
-              <strong className="font-semibold">{money(p.sitterEarning)}</strong>
+              <strong className="shrink-0 font-semibold whitespace-nowrap">{money(p.sitterEarning)}</strong>
             </li>
           ))}
         </ul>
         <Field label="Mã giao dịch ngân hàng" placeholder="Nhập sau khi đã chuyển khoản" maxLength={100} value={ref} error={error} disabled={!hasBank(profile)} onChange={(e) => { setRef(e.target.value); setError(""); }} />
         <Button type="submit" kind="primary" className="w-full" disabled={!hasBank(profile)}>Xác nhận đã chuyển</Button>
+        <div>
+          <Button kind="primary" icon="download" className="w-full" disabled>Xuất hóa đơn</Button>
+          <p className="mt-1.5 text-center text-[13px] text-admin-mute">Xuất được sau khi xác nhận đã chuyển.</p>
+        </div>
       </form>
       {confirming && (
         <ConfirmDialog title="Xác nhận đã chuyển khoản" action="Xác nhận đã chuyển" onClose={() => setConfirming(false)} onConfirm={() => { markPaid(group.items.map((p) => p.id), ref.trim()); onPaid(); }}>
@@ -66,12 +71,21 @@ export default function AdminPayouts() {
   const now = useNow();
   const [tab, setTab] = useState("READY_FOR_PAYOUT");
   const [picked, setPicked] = useState(null);
+  const [invoice, setInvoice] = useState(null);
 
   const by = (status) => payments.filter((p) => p.payoutStatus === status);
   const [holding, disputed, ready, paid] = ["HOLDING", "DISPUTED", "READY_FOR_PAYOUT", "PAID"].map(by);
   const groups = groupBySitter(ready, sitters, bookings);
   const current = groups.find((g) => g.id === picked) ?? groups[0];
   const sitterName = (p) => sitters.find((s) => s.userId === p.sitterId)?.fullName ?? bookings.find((b) => b.id === p.bookingId)?.sitterName ?? "–";
+  // Một lần chuyển khoản có thể gồm nhiều đơn: hóa đơn gom đủ các đơn đó
+  const openInvoice = (p) =>
+    setInvoice(payoutInvoice({
+      items: paid.filter((x) => x.sitterId === p.sitterId && x.payoutTransferRef === p.payoutTransferRef && x.payoutPaidAt === p.payoutPaidAt),
+      name: sitterName(p),
+      profile: sitters.find((s) => s.userId === p.sitterId),
+      paidBy: adminName(p.payoutPaidByAdminId),
+    }));
   const code = { label: "Mã đơn", cell: (p) => <strong className="font-semibold">{p.bookingCode}</strong> };
   const sitter = { label: "Bảo mẫu", cell: sitterName };
   const earning = { label: "Bảo mẫu nhận", right: true, cell: (p) => money(p.sitterEarning) };
@@ -119,7 +133,7 @@ export default function AdminPayouts() {
                 ]}
               />
             </Card>
-            <PayPanel key={current.id} group={current} onPaid={() => setPicked(null)} />
+            <PayPanel key={current.id} group={current} onPaid={() => { setPicked(null); setTab("PAID"); }} />
           </div>
         ))}
 
@@ -152,10 +166,11 @@ export default function AdminPayouts() {
             caption="Lịch sử chi trả"
             rows={[...paid].sort(byTime("payoutPaidAt", -1))}
             empty={<Empty icon="check" title="Chưa có khoản nào được chi trả" />}
-            columns={[code, sitter, { label: "Chuyển lúc", cell: (p) => dateTime(p.payoutPaidAt) }, { label: "Mã giao dịch", cell: (p) => p.payoutTransferRef }, { label: "Người chuyển", cell: (p) => adminName(p.payoutPaidByAdminId) ?? "–" }, earning]}
+            columns={[code, sitter, { label: "Chuyển lúc", cell: (p) => dateTime(p.payoutPaidAt) }, { label: "Mã giao dịch", cell: (p) => p.payoutTransferRef }, { label: "Người chuyển", cell: (p) => adminName(p.payoutPaidByAdminId) ?? "–" }, earning, { label: "Hóa đơn", cell: (p) => <Button kind="primary" icon="download" aria-label={`Xuất hóa đơn đơn ${p.bookingCode}`} onClick={() => openInvoice(p)}>Xuất hóa đơn</Button> }]}
           />
         </Card>
       )}
+      {invoice && <InvoiceDialog invoice={invoice} onClose={() => setInvoice(null)} />}
     </>
   );
 }

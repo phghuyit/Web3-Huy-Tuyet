@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { placeText } from "@/lib/address";
 import { useAdmin } from "@/lib/admin";
 import { byTime, dateTime, matches, span, useNow } from "../../_components/format";
 import { KYC_STATUS } from "../../_components/labels";
@@ -11,7 +12,7 @@ const TABS = [
   { id: "VERIFIED", label: "Đã duyệt" },
   { id: "REJECTED", label: "Bị từ chối" },
 ];
-const place = (s) => [s.district, s.province].filter(Boolean).join(", ") || "Chưa có địa chỉ";
+const place = (s) => placeText(s.ward, s.province) || "Chưa có địa chỉ";
 
 function Section({ title, children }) {
   return (
@@ -27,7 +28,7 @@ function Profile({ sitter }) {
   const [dialog, setDialog] = useState(null);
   // DB bắt buộc đủ 3 trường địa chỉ khi VERIFIED; tài khoản ngân hàng cần để chi trả
   const missing = [
-    !(sitter.province && sitter.district && sitter.addressDetail) && "địa chỉ đầy đủ",
+    !(sitter.province && sitter.ward && sitter.addressDetail) && "địa chỉ đầy đủ",
     !sitter.kycDocumentUrls?.length && "giấy tờ xác minh",
     !(sitter.bankName && sitter.bankAccountNo && sitter.bankAccountHolder) && "tài khoản nhận tiền",
   ].filter(Boolean);
@@ -48,7 +49,7 @@ function Profile({ sitter }) {
               ["Kinh nghiệm", `${sitter.experienceYears ?? 0} năm`],
               ["Chứng chỉ", sitter.certifications || "Không có"],
               ["Tỉnh / thành", sitter.province || "Chưa có"],
-              ["Quận / huyện", sitter.district || "Chưa có"],
+              ["Phường / xã", sitter.ward || "Chưa có"],
               ["Địa chỉ", sitter.addressDetail || "Chưa có"],
               ["Gửi lúc", dateTime(sitter.kycSubmittedAt)],
               ["Xét duyệt lúc", sitter.kycReviewedAt && dateTime(sitter.kycReviewedAt)],
@@ -101,7 +102,7 @@ export default function AdminSitters() {
 
   // Chờ duyệt: gửi trước xếp trước. Đã xử lý: mới nhất lên đầu.
   const rows = sitters
-    .filter((s) => s.kycStatus === tab && matches(query, s.fullName, s.email, s.phone, s.province, s.district))
+    .filter((s) => s.kycStatus === tab && matches(query, s.fullName, s.email, s.phone, s.province, s.ward))
     .sort(tab === "PENDING" ? byTime("kycSubmittedAt") : byTime("kycReviewedAt", -1));
   const current = rows.find((s) => s.userId === picked) ?? rows[0];
 
