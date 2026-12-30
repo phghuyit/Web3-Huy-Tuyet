@@ -1,0 +1,157 @@
+"use client";
+
+import { createContext, useContext, useMemo, useState, useSyncExternalStore } from "react";
+import * as seed from "@/lib/mock/admin";
+import { createAdminSample } from "@/lib/mock/adminSample";
+import { useSession } from "@/lib/session";
+
+// Trạng thái khu quản trị. Các hàm dưới đây mô phỏng đúng thay đổi trạng thái trong tài liệu nghiệp vụ,
+// chỉ nằm trong bộ nhớ (tải lại trang là mất). TODO: thay từng hàm bằng lời gọi API tương ứng.
+const Ctx = createContext(null);
+
+const INITIAL = {
+  users: seed.ADMIN_USERS,
+  sitters: seed.ADMIN_SITTER_PROFILES,
+  bookings: seed.ADMIN_BOOKINGS,
+  payments: seed.ADMIN_PAYMENTS,
+  refunds: seed.ADMIN_REFUNDS,
+  news: seed.ADMIN_NEWS,
+  newsCategories: seed.ADMIN_NEWS_CATEGORIES,
+  animalCategories: seed.ADMIN_ANIMAL_CATEGORIES,
+  roles: seed.ADMIN_ROLES,
+  permissions: seed.ADMIN_PERMISSIONS,
+  notifications: seed.ADMIN_NOTIFICATIONS,
+};
+
+// Dữ liệu mẫu tính theo giờ hiện tại nên chỉ tạo ở trình duyệt; lúc dựng trang trên server vẫn dùng INITIAL rỗng.
+// TODO: khi ráp API thì bỏ sample và useSyncExternalStore bên dưới, dùng useState(INITIAL).
+let sample;
+const getSample = () => (sample ??= createAdminSample(Date.now()));
+const noSubscribe = () => () => {};
+
+const nowIso = () => new Date().toISOString();
+const patch = (list, match, changes) => list.map((item) => (match(item) ? { ...item, ...(typeof changes === "function" ? changes(item) : changes) } : item));
+
+// Phiếu hoàn tiền mới (quan hệ 1-1 với giao dịch gốc)
+const newRefund = (payment, amount, reason, payerName) => ({
+  id: crypto.randomUUID(),
+  bookingId: payment.bookingId,
+  bookingCode: payment.bookingCode,
+  paymentTransactionId: payment.id,
+  payerId: payment.payerId,
+  payerName,
+  amount,
+  reason,
+  method: "BANK_TRANSFER",
+  status: "PENDING",
+  refundBankInfo: null,
+  transferRef: null,
+  failureReason: null,
+  processedByAdminId: null,
+  requestedAt: nowIso(),
+  completedAt: null,
+});
+
+export function AdminProvider({ children }) {
+  const { user } = useSession();
+  const base = useSyncExternalStore(noSubscribe, getSample, () => INITIAL);
+  const [edited, setEdited] = useState(null); // null: chưa thao tác gì
+  const data = edited ?? base;
+  const [queries, setQueries] = useState({}); // ô tìm kiếm của từng trang, để thanh tìm chung mở đúng trang kèm từ khóa
+  const adminId = user?.email ?? "admin"; // TODO: lấy userId trong JWT
+
+  const actions = useMemo(() => {
+    const update = (fn) => setEdited((prev) => {
+        const current = prev ?? getSample();
+        return { ...current, ...fn(current) };
+      });
+    const save = (key, idKey = "id") => (item) =>
+      update((d) => ({ [key]: d[key].some((x) => x[idKey] === item[idKey]) ? patch(d[key], (x) => x[idKey] === item[idKey], item) : [item, ...d[key]] }));
+    const remove = (key, idKey = "id") => (id) => update((d) => ({ [key]: d[key].filter((x) => x[idKey] !== id) }));
+
+    return {
+      setQuery: (page, value) => setQueries((prev) => ({ ...prev, [page]: value })),
+
+      // KYC: PENDING -> VERIFIED (thêm vai trò PET_SITTER, giữ quyền khách) hoặc REJECTED kèm lý do
+      approveSitter: (userId) =>
+        update((d) => ({
+          sitters: patch(d.sitters, (s) => s.userId === userId, { kycStatus: "VERIFIED", kycReviewedAt: nowIso(), kycReviewedBy: adminId, kycRejectReason: null }),
+          users: patch(d.users, (u) => u.id === userId, (u) => ({ roles: [...new Set([...u.roles, "PET_SITTER"])] })),
+        })),
+      rejectSitter: (userId, reason) =>
+        update((d) => ({
+          sitters: patch(d.sitters, (s) => s.userId === userId, { kycStatus: "REJECTED", kycReviewedAt: nowIso(), kycReviewedBy: adminId, kycRejectReason: reason }),
+        })),
+
+      setUserStatus: (id, status) => update((d) => ({ users: patch(d.users, (u) => u.id === id, { status }) })),
+
+      // Admin hủy đơn: khách đã trả tiền thì hoàn 100% và không chi trả cho bảo mẫu
+      cancelBooking: (id, reason) =>
+        update((d) => {
+          const booking = d.bookings.find((b) => b.id === id);
+          const payment = d.payments.find((p) => p.bookingId === id && p.status === "SUCCESS");
+          const at = nowIso();
+          return {
+            bookings: patch(d.bookings, (b) => b.id === id, { status: "CANCELLED", cancelledAt: at, cancelledBy: "ADMIN", cancelReason: reason }),
+            payments: payment
+              ? patch(d.payments, (p) => p.id === payment.id, { settlementType: "ADMIN_CANCEL", settledAt: at, refundAmount: payment.amount, platformFee: 0, sitterEarning: 0, payoutStatus: "CANCELLED" })
+              : d.payments,
+            refunds: payment ? [newRefund(payment, payment.amount, "CANCELLATION", booking.customerName), ...d.refunds] : d.refunds,
+          };
+        }),
+
+      // Phân xử khiếu nại: DISPUTED -> CANCELLED + phiếu hoàn (khách thắng) hoặc READY_FOR_PAYOUT (bảo mẫu thắng)
+      resolveDispute: (paymentId, winner, note) =>
+        update((d) => {
+          const payment = d.payments.find((p) => p.id === paymentId);
+          if (winner === "SITTER") return { payments: patch(d.payments, (p) => p.id === paymentId, { payoutStatus: "READY_FOR_PAYOUT", disputeNote: note }) };
+          const booking = d.bookings.find((b) => b.id === payment.bookingId);
+          return {
+            payments: patch(d.payments, (p) => p.id === paymentId, { payoutStatus: "CANCELLED", refundAmount: payment.amount, platformFee: 0, sitterEarning: 0, disputeNote: note }),
+            refunds: [newRefund(payment, payment.amount, "DISPUTE_REFUND", booking?.customerName), ...d.refunds],
+          };
+        }),
+
+      // READY_FOR_PAYOUT -> PAID cho các giao dịch được chọn của một bảo mẫu
+      markPaid: (paymentIds, transferRef) =>
+        update((d) => ({
+          payments: patch(d.payments, (p) => paymentIds.includes(p.id) && p.payoutStatus === "READY_FOR_PAYOUT", {
+            payoutStatus: "PAID",
+            payoutPaidAt: nowIso(),
+            payoutTransferRef: transferRef,
+            payoutPaidByAdminId: adminId,
+          }),
+        })),
+
+      completeRefund: (id, { transferRef, method }) =>
+        update((d) => ({ refunds: patch(d.refunds, (r) => r.id === id, { status: "COMPLETED", method, transferRef, failureReason: null, processedByAdminId: adminId, completedAt: nowIso() }) })),
+      failRefund: (id, failureReason) => update((d) => ({ refunds: patch(d.refunds, (r) => r.id === id, { status: "FAILED", failureReason }) })),
+      reopenRefund: (id, refundBankInfo) => update((d) => ({ refunds: patch(d.refunds, (r) => r.id === id, { status: "PENDING", refundBankInfo, failureReason: null }) })),
+
+      saveNews: save("news"),
+      removeNews: remove("news"),
+      saveNewsCategory: save("newsCategories"),
+      saveAnimalCategory: save("animalCategories"),
+
+      saveRole: save("roles", "name"),
+      removeRole: remove("roles", "name"),
+      savePermission: save("permissions", "name"),
+      // Xóa quyền thì gỡ luôn khỏi mọi vai trò
+      removePermission: (name) =>
+        update((d) => ({ permissions: d.permissions.filter((p) => p.name !== name), roles: d.roles.map((r) => ({ ...r, permissions: r.permissions.filter((p) => p !== name) })) })),
+
+      readNotification: (id) => update((d) => ({ notifications: patch(d.notifications, (n) => n.id === id, { isRead: true }) })),
+      removeNotification: remove("notifications"), // DB xóa mềm bằng deleted_at
+      readNotifications: () => update((d) => ({ notifications: d.notifications.map((n) => ({ ...n, isRead: true })) })),
+    };
+  }, [adminId]);
+
+  const value = useMemo(() => {
+    // Tên người đã xử lý (duyệt hồ sơ, chuyển khoản, hoàn tiền) từ id lưu trong DB
+    const adminName = (id) => id && (data.users.find((u) => u.id === id || u.email === id)?.fullName ?? id);
+    return { ...data, ...actions, queries, adminName };
+  }, [data, actions, queries]);
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export const useAdmin = () => useContext(Ctx);
