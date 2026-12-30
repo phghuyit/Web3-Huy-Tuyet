@@ -1,30 +1,31 @@
 import { byTime, dateTime, money, date } from "./format";
-import { ACTIVITY, CANCELLED_BY, SERVICE } from "./labels";
+import { ACTIVITY, BOOKING_STATUS, CANCELLED_BY, SERVICE } from "./labels";
 import { Gallery, Table } from "./ui";
 
 // Các mốc đã xảy ra của một đơn, theo thứ tự thời gian
 export function Timeline({ booking, payment }) {
   const steps = [
     ["Khách gửi yêu cầu", booking.createdAt],
-    ["Bảo mẫu chấp nhận", booking.acceptedAt],
-    ["Bảo mẫu từ chối", booking.rejectedAt],
+    ["Đơn được nhận", booking.acceptedAt],
+    ["Đơn bị từ chối", booking.rejectedAt],
     ["Khách thanh toán, đơn được xác nhận", booking.confirmedAt],
-    ["Bảo mẫu bắt đầu chăm sóc", booking.sitterStartAt],
-    ["Bảo mẫu bấm hoàn thành", booking.sitterCompletedAt],
+    ["Bắt đầu chăm sóc", booking.sitterStartAt],
+    ["Hoàn thành chăm sóc", booking.sitterCompletedAt],
     ["Khách gửi khiếu nại", payment?.disputedAt],
     ["Đơn hết hạn", booking.expiredAt],
     [`${CANCELLED_BY[booking.cancelledBy] ?? ""} hủy đơn`.trim(), booking.cancelledAt],
     ["Đã chuyển khoản cho bảo mẫu", payment?.payoutPaidAt],
+    ...(booking.statusChanges ?? []).map((c) => [`Quản trị viên đổi trạng thái từ "${BOOKING_STATUS[c.from][0]}" sang "${BOOKING_STATUS[c.to][0]}". Lý do: ${c.reason}`, c.at]),
   ]
     .filter(([, at]) => at)
     .map(([label, at]) => ({ label, at }))
     .sort(byTime("at"));
   return (
     <ol className="space-y-2">
-      {steps.map((step) => (
-        <li key={step.label} className="flex gap-4">
-          <time dateTime={step.at} className="w-32 shrink-0 text-admin-mute">{dateTime(step.at)}</time>
-          <span>{step.label}</span>
+      {steps.map((step, i) => (
+        <li key={i} className="flex gap-4">
+          <time dateTime={step.at} className="w-36 shrink-0 text-admin-mute">{dateTime(step.at)}</time>
+          <span className="min-w-0 break-words">{step.label}</span>
         </li>
       ))}
     </ol>
