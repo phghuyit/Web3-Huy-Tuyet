@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { PawLoader } from "@/components/ui/States";
-import { markConversationRead, sendMessage, useSitterMessages } from "@/lib/sitterApi";
+import { markConversationRead, sendMessage, useSitterMessages } from "@/lib/api/sitterApi";
 import { useSession } from "@/lib/session";
 import { DataState, EmptyMascot, normalize, PageHeader } from "../../_components/ui";
 import { lastAt, unreadOf } from "./chatShared";

@@ -18,7 +18,7 @@ public record BookingCreationRequest(@NotBlank String customerName,
     public static record BookingDetailRequest(
                                                 @NotNull ServiceType serviceType,
                                                 String serviceAddress,
-                                                String serviceDistrict,
+                                                String serviceWard,
                                                 String serviceProvince,
                                                 String addressNote,
                                                 @NotNull Instant serviceStartAt,

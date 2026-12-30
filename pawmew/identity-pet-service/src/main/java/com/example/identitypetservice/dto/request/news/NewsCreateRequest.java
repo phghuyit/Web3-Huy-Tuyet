@@ -20,7 +20,6 @@ public class NewsCreateRequest {
 
     String animalCategoryId;
 
-    @NotBlank
     String authorId;
 
     @NotBlank
@@ -41,6 +40,5 @@ public class NewsCreateRequest {
 
     Boolean isFeatured = false;
 
-    @NotBlank
     String contentHtml;
 }

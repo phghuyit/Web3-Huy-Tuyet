@@ -56,7 +56,7 @@ public class BookingResponse {
         ServiceType serviceType;
         ServiceLocation serviceLocation;
         String serviceAddress;
-        String serviceDistrict;
+        String serviceWard;
         String serviceProvince;
         String addressNote;
         LocalDate startDate;

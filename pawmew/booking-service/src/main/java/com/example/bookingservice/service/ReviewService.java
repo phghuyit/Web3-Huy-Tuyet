@@ -45,8 +45,10 @@ public class ReviewService {
         return reviewMapper.toReviewResponse(review);
     }
 
-    public List<ReviewResponse> getAllReview() {
-        List<Review> listReview = reviewRepository.findAll();
+    public List<ReviewResponse> getAllReview(String sitterId) {
+        List<Review> listReview = (sitterId != null && !sitterId.isBlank())
+                ? reviewRepository.findAllBySitterIdAndIsHiddenFalseOrderByCreatedAtDesc(sitterId.trim())
+                : reviewRepository.findAllByIsHiddenFalseOrderByCreatedAtDesc();
         return reviewMapper.toListReviewResponse(listReview);
     }
 
@@ -68,7 +70,11 @@ public class ReviewService {
     @Transactional
     public ReviewResponse updateReviewReply(String reviewId, UpdateReviewReplyRequest request) {
         Review review = findReviewById(reviewId);
-        review.setSitterUpdatedAt(Instant.now());
+        Instant now = Instant.now();
+        if (review.getSitterRepliedAt() == null) {
+            review.setSitterRepliedAt(now);
+        }
+        review.setSitterUpdatedAt(now);
         reviewMapper.updateReviewSitterReply(review, request);
         reviewRepository.save(review);
         return reviewMapper.toReviewResponse(review);

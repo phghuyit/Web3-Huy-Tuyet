@@ -22,7 +22,7 @@ public class SitterProfileClientResponse {
 
     String province;
 
-    String district;
+    String ward;
 
     List<String> facilityPhotoUrls;
 

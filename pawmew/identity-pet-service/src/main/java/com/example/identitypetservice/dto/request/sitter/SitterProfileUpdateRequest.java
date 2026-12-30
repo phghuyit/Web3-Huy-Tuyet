@@ -31,7 +31,7 @@ public class SitterProfileUpdateRequest {
     String province;
 
     @Size(max = 100)
-    String district;
+    String ward;
 
     @Size(max = 300)
     String addressDetail;

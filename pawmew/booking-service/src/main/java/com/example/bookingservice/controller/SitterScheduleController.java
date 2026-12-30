@@ -4,6 +4,7 @@ import com.example.bookingservice.dto.request.schedule.SitterScheduleCreationReq
 import com.example.bookingservice.dto.request.schedule.SitterScheduleUpdateRequest;
 import com.example.bookingservice.dto.response.SitterScheduleResponse;
 import com.example.bookingservice.service.SitterScheduleService;
+import jakarta.validation.Valid;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -22,13 +23,13 @@ public class SitterScheduleController {
     SitterScheduleService sitterScheduleService;
 
     @PostMapping
-    public SitterScheduleResponse createSitterSchedule(@RequestBody SitterScheduleCreationRequest request) {
+    public SitterScheduleResponse createSitterSchedule(@RequestBody @Valid SitterScheduleCreationRequest request) {
         return sitterScheduleService.createSitterSchedule(request);
     }
 
     @PutMapping("/{scheduleId}")
     public SitterScheduleResponse updateSitterSchedule(
-            @RequestBody SitterScheduleUpdateRequest request,
+            @RequestBody @Valid SitterScheduleUpdateRequest request,
             @PathVariable String scheduleId
     ) {
         return sitterScheduleService.updateSitterSchedule(request, scheduleId);

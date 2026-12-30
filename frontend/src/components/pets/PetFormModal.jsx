@@ -6,17 +6,27 @@ import { button } from "@/components/ui/button";
 import { Cat, Dog } from "@/components/art/Mascots";
 import { Paw } from "@/components/art/Doodles";
 import { ANIMALS } from "@/lib/mock/home";
+import { usePets } from "@/lib/pets";
 import { toSquareDataUrl } from "@/lib/image";
 
 const area = "w-full rounded-2xl border-2 border-cocoa/20 bg-white px-4 py-3 outline-none transition-colors focus:border-cocoa";
 const pill = "cursor-pointer rounded-full border-2 border-cocoa/20 bg-white px-5 py-2 font-bold has-checked:border-cocoa has-checked:bg-lilac has-focus-visible:outline-3 has-focus-visible:outline-cocoa";
 const today = () => new Date().toLocaleDateString("sv-SE");
 
+const iconKind = (item) => {
+  const text = `${item?.slug ?? ""} ${item?.name ?? ""}`.toLowerCase();
+  if (text.includes("cho") || text.includes("chó") || text.includes("dog")) return "dog";
+  if (text.includes("meo") || text.includes("mèo") || text.includes("cat")) return "cat";
+  return "small";
+};
+
 // Form thêm / sửa bé, dùng ở trang Hồ sơ và trong form đặt lịch. onSave nhận dữ liệu đã kiểm tra.
 export default function PetFormModal({ pet, onSave, onClose }) {
+  const { categories } = usePets() ?? {};
+  const speciesOptions = categories?.length ? categories : ANIMALS;
   const [data, setData] = useState({
     name: pet?.name ?? "",
-    animal: pet?.animal ?? "",
+    animal: pet?.animalCategoryId ?? pet?.animal ?? "",
     breed: pet?.breed ?? "",
     gender: pet?.gender ?? "",
     birthDate: pet?.birthDate ?? "",
@@ -26,8 +36,12 @@ export default function PetFormModal({ pet, onSave, onClose }) {
     photo: pet?.photo ?? "",
   });
   const [photoError, setPhotoError] = useState("");
+  const [submitError, setSubmitError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [tried, setTried] = useState(false);
   const set = (changes) => setData((prev) => ({ ...prev, ...changes }));
+  const selectedSpecies = speciesOptions.find((item) => item.id === data.animal);
+  const selectedKind = iconKind(selectedSpecies);
 
   useEffect(() => {
     // capture + stopPropagation để Esc chỉ đóng form này, không đóng hộp thoại đặt lịch bên dưới
@@ -63,11 +77,26 @@ export default function PetFormModal({ pet, onSave, onClose }) {
   };
   const invalid = Object.values(errors).some(Boolean);
 
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault();
     setTried(true);
+    setSubmitError("");
     if (invalid) return;
-    onSave({ ...data, name: data.name.trim(), breed: data.breed.trim(), notes: data.notes.trim(), weightKg: weight });
+    setSubmitting(true);
+    try {
+      await onSave({
+        ...data,
+        animalCategoryId: data.animal,
+        name: data.name.trim(),
+        breed: data.breed.trim(),
+        notes: data.notes.trim(),
+        weightKg: weight,
+      });
+    } catch (err) {
+      setSubmitError(err?.message || "Không lưu được hồ sơ thú cưng.");
+    } finally {
+      setSubmitting(false);
+    }
   };
   const show = (key) => (tried ? errors[key] : "");
 
@@ -89,9 +118,9 @@ export default function PetFormModal({ pet, onSave, onClose }) {
                 {data.photo ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={data.photo} alt="Ảnh của bé" className="size-full object-cover" />
-                ) : data.animal === "cat" ? (
+                ) : selectedKind === "cat" ? (
                   <Cat className="w-16" />
-                ) : data.animal === "dog" ? (
+                ) : selectedKind === "dog" ? (
                   <Dog className="w-16" />
                 ) : (
                   <Paw className="size-9 text-cocoa/40" />
@@ -119,7 +148,7 @@ export default function PetFormModal({ pet, onSave, onClose }) {
             <div>
               <p className="mb-1.5 pl-1 text-sm font-extrabold">Loài</p>
               <div role="radiogroup" aria-label="Loài" className="flex flex-wrap gap-2">
-                {ANIMALS.map((item) => (
+                {speciesOptions.map((item) => (
                   <label key={item.id} className={pill}>
                     <input type="radio" name="animal" value={item.id} checked={data.animal === item.id} onChange={() => set({ animal: item.id })} className="sr-only" />
                     {item.name}
@@ -160,9 +189,18 @@ export default function PetFormModal({ pet, onSave, onClose }) {
             </label>
           </div>
 
-          <div className="flex shrink-0 justify-end gap-3 border-t-2 border-cocoa/15 px-6 py-4">
-            <button type="button" onClick={onClose} className={button("white", "sm")}>Để sau</button>
-            <button type="submit" className={button("pink", "sm")}>{pet ? "Lưu thay đổi" : "Thêm bé"}</button>
+          <div className="shrink-0 border-t-2 border-cocoa/15 px-6 py-4">
+            {submitError && (
+              <p role="alert" className="mb-3 rounded-2xl border-2 border-alert bg-alert/10 px-4 py-2 text-sm font-bold text-alert">
+                {submitError}
+              </p>
+            )}
+            <div className="flex justify-end gap-3">
+              <button type="button" onClick={onClose} disabled={submitting} className={button("white", "sm")}>Để sau</button>
+              <button type="submit" disabled={submitting} className={button("pink", "sm")}>
+                {submitting ? "Đang lưu..." : pet ? "Lưu thay đổi" : "Thêm bé"}
+              </button>
+            </div>
           </div>
         </form>
       </div>

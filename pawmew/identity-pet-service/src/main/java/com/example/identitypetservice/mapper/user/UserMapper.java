@@ -4,6 +4,7 @@ import com.example.identitypetservice.dto.request.user.UserCreateRequest;
 import com.example.identitypetservice.dto.request.user.UserUpdateByAdRequest;
 import com.example.identitypetservice.dto.request.user.UserUpdateRequest;
 import com.example.identitypetservice.dto.response.user.AdminUserResponse;
+import com.example.identitypetservice.dto.response.user.PublicUserResponse;
 import com.example.identitypetservice.dto.response.user.UserResponse;
 import com.example.identitypetservice.model.user.User;
 import org.mapstruct.Mapper;
@@ -44,6 +45,8 @@ public interface UserMapper {
     void updateUserByAd(UserUpdateByAdRequest request, @MappingTarget User entity);
 
     UserResponse toResponse(User entity);
+
+    PublicUserResponse toPublicResponse(User entity);
 
     AdminUserResponse toAdminResponse(User entity);
 }

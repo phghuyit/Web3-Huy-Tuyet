@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useContext, useMemo, useState, useSyncExternalStore } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import * as adminApi from "@/lib/api/adminApi";
 import * as seed from "@/lib/mock/admin";
 import { createAdminSample } from "@/lib/mock/adminSample";
 import { useSession } from "@/lib/session";
@@ -88,12 +89,36 @@ function settlement(payment, status) {
 }
 
 export function AdminProvider({ children }) {
-  const { user } = useSession();
+  const { user, isAdmin } = useSession();
   const base = useSyncExternalStore(noSubscribe, getSample, () => INITIAL);
   const [edited, setEdited] = useState(null); // null: chưa thao tác gì
   const data = edited ?? base;
   const [queries, setQueries] = useState({}); // ô tìm kiếm của từng trang, để thanh tìm chung mở đúng trang kèm từ khóa
-  const adminId = user?.email ?? "admin"; // TODO: lấy userId trong JWT
+  const adminId = user?.id ?? user?.email ?? "admin";
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    let active = true;
+    Promise.allSettled([
+      adminApi.getAdminUsers(),
+      adminApi.getRoles(),
+      adminApi.getPermissions(),
+      adminApi.getAllAnimalCategories(),
+    ]).then(([usersRes, rolesRes, permissionsRes, categoriesRes]) => {
+      if (!active) return;
+      const loaded = {};
+      if (usersRes.status === "fulfilled") loaded.users = usersRes.value;
+      if (rolesRes.status === "fulfilled") loaded.roles = rolesRes.value;
+      if (permissionsRes.status === "fulfilled") loaded.permissions = permissionsRes.value;
+      if (categoriesRes.status === "fulfilled") loaded.animalCategories = categoriesRes.value;
+      if (Object.keys(loaded).length > 0) {
+        setEdited((prev) => ({ ...(prev ?? getSample()), ...loaded }));
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [isAdmin]);
 
   const actions = useMemo(() => {
     const update = (fn) => setEdited((prev) => {
@@ -118,7 +143,10 @@ export function AdminProvider({ children }) {
           sitters: patch(d.sitters, (s) => s.userId === userId, { kycStatus: "REJECTED", kycReviewedAt: nowIso(), kycReviewedBy: adminId, kycRejectReason: reason }),
         })),
 
-      setUserStatus: (id, status) => update((d) => ({ users: patch(d.users, (u) => u.id === id, { status }) })),
+      setUserStatus: async (id, status) => {
+        const updated = await adminApi.updateAdminUserStatus(id, status);
+        update((d) => ({ users: patch(d.users, (u) => u.id === id, updated) }));
+      },
 
       // Admin sửa trạng thái đơn thay bảo mẫu, luôn lưu lý do. Các bước được phép nằm ở statusOptions (bookingStatus.js)
       changeBookingStatus: (id, status, reason) =>
@@ -178,14 +206,47 @@ export function AdminProvider({ children }) {
       saveNews: save("news"),
       removeNews: remove("news"),
       saveNewsCategory: save("newsCategories"),
-      saveAnimalCategory: save("animalCategories"),
+      saveAnimalCategory: async (item) => {
+        const saved = item.id
+          ? await adminApi.updateAnimalCategory(item.id, item)
+          : await adminApi.createAnimalCategory(item);
+        update((d) => ({
+          animalCategories: d.animalCategories.some((x) => x.id === saved.id)
+            ? patch(d.animalCategories, (x) => x.id === saved.id, saved)
+            : [saved, ...d.animalCategories],
+        }));
+      },
 
-      saveRole: save("roles", "name"),
-      removeRole: remove("roles", "name"),
-      savePermission: save("permissions", "name"),
+      saveRole: async (item, { isNew = false } = {}) => {
+        const saved = isNew
+          ? await adminApi.createRole(item)
+          : await adminApi.updateRole(item.name, item);
+        update((d) => ({
+          roles: d.roles.some((x) => x.name === saved.name)
+            ? patch(d.roles, (x) => x.name === saved.name, saved)
+            : [saved, ...d.roles],
+        }));
+      },
+      removeRole: async (name) => {
+        await adminApi.deleteRole(name);
+        update((d) => ({ roles: d.roles.filter((x) => x.name !== name) }));
+      },
+      savePermission: async (item) => {
+        const saved = await adminApi.createPermission(item);
+        update((d) => ({
+          permissions: d.permissions.some((x) => x.name === saved.name)
+            ? patch(d.permissions, (x) => x.name === saved.name, saved)
+            : [saved, ...d.permissions],
+        }));
+      },
       // Xóa quyền thì gỡ luôn khỏi mọi vai trò
-      removePermission: (name) =>
-        update((d) => ({ permissions: d.permissions.filter((p) => p.name !== name), roles: d.roles.map((r) => ({ ...r, permissions: r.permissions.filter((p) => p !== name) })) })),
+      removePermission: async (name) => {
+        await adminApi.deletePermission(name);
+        update((d) => ({
+          permissions: d.permissions.filter((p) => p.name !== name),
+          roles: d.roles.map((r) => ({ ...r, permissions: r.permissions.filter((p) => p !== name) })),
+        }));
+      },
 
       readNotification: (id) => update((d) => ({ notifications: patch(d.notifications, (n) => n.id === id, { isRead: true }) })),
       removeNotification: remove("notifications"), // DB xóa mềm bằng deleted_at

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Icon from "@/components/ui/Icon";
-import { changePassword, requestAccountLock, requestEmailChange, revokeSession } from "@/lib/sitterApi";
+import { changePassword, requestAccountLock, requestEmailChange, revokeSession } from "@/lib/api/sitterApi";
 import { useSession } from "@/lib/session";
 import { fmtAgo } from "../../_components/format";
 import { btn } from "../../_components/overview/shared";

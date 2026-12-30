@@ -12,12 +12,16 @@ function CreateDialog({ title, list, example, onSave, onClose }) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [error, setError] = useState("");
-  const save = () => {
+  const save = async () => {
     const value = toName(name);
     if (!/^[A-Z][A-Z0-9_]*$/.test(value)) return setError("Tên chỉ gồm chữ không dấu, số và dấu gạch dưới, bắt đầu bằng chữ.");
     if (list.some((x) => x.name === value)) return setError("Tên này đã có.");
-    onSave({ name: value, description: description.trim() });
-    onClose();
+    try {
+      await onSave({ name: value, description: description.trim() });
+      onClose();
+    } catch (err) {
+      setError(err.message);
+    }
   };
   return (
     <Dialog title={title} onClose={onClose} footer={<><Button onClick={onClose}>Quay lại</Button><Button kind="primary" onClick={save}>Thêm</Button></>}>
@@ -58,7 +62,7 @@ function RoleEditor({ role, onRemove }) {
         </ul>
       )}
       <div className="mt-4 flex flex-wrap items-center gap-2.5 border-t border-admin-line pt-4">
-        <Button kind="primary" disabled={!changed} onClick={() => { saveRole({ ...role, permissions: picked }); setSaved(true); }}>Lưu quyền</Button>
+        <Button kind="primary" disabled={!changed} onClick={() => { saveRole({ ...role, permissions: picked }, { isNew: false }); setSaved(true); }}>Lưu quyền</Button>
         {!CORE.includes(role.name) && <Button kind="danger" onClick={onRemove}>Xóa vai trò</Button>}
         <span role="status" className="text-[13px] text-admin-mute">{changed ? "Có thay đổi chưa lưu." : saved ? "Đã lưu quyền." : ""}</span>
       </div>
@@ -101,7 +105,7 @@ export default function AdminRoles() {
           <RoleEditor key={current.name} role={current} onRemove={() => setDialog("remove")} />
         </div>
       )}
-      {dialog === "role" && <CreateDialog title="Thêm vai trò" example="SUPPORT" list={roles} onClose={() => setDialog(null)} onSave={(item) => { saveRole({ ...item, permissions: [] }); setPicked(item.name); }} />}
+      {dialog === "role" && <CreateDialog title="Thêm vai trò" example="SUPPORT" list={roles} onClose={() => setDialog(null)} onSave={async (item) => { await saveRole({ ...item, permissions: [] }, { isNew: true }); setPicked(item.name); }} />}
       {dialog === "permission" && <CreateDialog title="Thêm quyền" example="KYC_REVIEW" list={permissions} onClose={() => setDialog(null)} onSave={savePermission} />}
       {dialog === "remove" && (
         <ConfirmDialog title="Xóa vai trò" action="Xóa vai trò" kind="danger" onClose={() => setDialog(null)} onConfirm={() => { removeRole(current.name); setPicked(null); }}>

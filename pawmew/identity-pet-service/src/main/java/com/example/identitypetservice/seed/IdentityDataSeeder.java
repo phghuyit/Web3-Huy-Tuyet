@@ -131,7 +131,7 @@ public class IdentityDataSeeder implements CommandLineRunner {
         profileLan.setCertifications("Chứng chỉ Sơ cứu Thú cưng Cơ bản (2023)");
         profileLan.setExperienceYears(4);
         profileLan.setProvince("Thành phố Hồ Chí Minh");
-        profileLan.setDistrict("Phường Bến Nghé");
+        profileLan.setWard("Phường Bến Nghé");
         profileLan.setAddressDetail("45 Lê Lợi, Phường Bến Nghé");
         profileLan.setFacilityPhotoUrls(List.of("https://cdn.pawmew.vn/facility/lan-1.jpg"));
         profileLan.setKycDocumentUrls(List.of("https://cdn.pawmew.vn/kyc/lan-cccd.jpg"));
@@ -153,7 +153,7 @@ public class IdentityDataSeeder implements CommandLineRunner {
         profileMinh.setCertifications("Chứng chỉ Grooming Chuyên nghiệp");
         profileMinh.setExperienceYears(3);
         profileMinh.setProvince("Thành phố Hồ Chí Minh");
-        profileMinh.setDistrict("Phường Thảo Điền");
+        profileMinh.setWard("Phường Thảo Điền");
         profileMinh.setAddressDetail("18 Xuân Thủy, Phường Thảo Điền");
         profileMinh.setFacilityPhotoUrls(List.of("https://cdn.pawmew.vn/facility/minh-1.jpg"));
         profileMinh.setKycDocumentUrls(List.of("https://cdn.pawmew.vn/kyc/minh-cccd.jpg"));
@@ -174,7 +174,7 @@ public class IdentityDataSeeder implements CommandLineRunner {
         profileHoa.setBio("Sinh viên năm cuối ngành Thú y, nhận chăm mèo tại nhà cuối tuần.");
         profileHoa.setExperienceYears(1);
         profileHoa.setProvince("Thành phố Hồ Chí Minh");
-        profileHoa.setDistrict("Phường 12");
+        profileHoa.setWard("Phường 12");
         profileHoa.setAddressDetail("210 Đường 3/2, Phường 12");
         profileHoa.setKycDocumentUrls(List.of("https://cdn.pawmew.vn/kyc/hoa-cccd.jpg"));
         profileHoa.setKycStatus(KycStatus.PENDING);

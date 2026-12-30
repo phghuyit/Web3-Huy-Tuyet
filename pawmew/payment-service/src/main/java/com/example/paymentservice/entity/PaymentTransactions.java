@@ -111,6 +111,14 @@ public class PaymentTransactions {
     @Column(length = 36)
     private String payoutPaidByAdminId;
 
+    @Column(columnDefinition = "TEXT")
+    private String disputeReason;
+
+    private Instant disputedAt;
+
+    @Column(columnDefinition = "TEXT")
+    private String disputeNote;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private Instant createdAt;

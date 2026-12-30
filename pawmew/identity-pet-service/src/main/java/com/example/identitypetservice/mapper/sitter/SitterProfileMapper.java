@@ -2,8 +2,10 @@ package com.example.identitypetservice.mapper.sitter;
 
 import com.example.identitypetservice.dto.request.sitter.SitterProfileCreateRequest;
 import com.example.identitypetservice.dto.request.sitter.SitterProfileUpdateRequest;
+import com.example.identitypetservice.dto.response.sitter.AdminSitterProfileResponse;
 import com.example.identitypetservice.dto.response.sitter.SitterProfilePrivateResponse;
 import com.example.identitypetservice.dto.response.sitter.SitterProfileResponse;
+import com.example.identitypetservice.dto.response.sitter.SitterSearchResponse;
 import com.example.identitypetservice.model.sitter.SitterProfile;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -44,4 +46,16 @@ public interface SitterProfileMapper {
 
     @Mapping(source = "kycReviewedBy.id", target = "kycReviewedById")
     SitterProfilePrivateResponse toPrivateResponse(SitterProfile entity);
+
+    @Mapping(source = "user.fullName", target = "fullName")
+    @Mapping(source = "user.avatarUrl", target = "avatarUrl")
+    @Mapping(target = "services", ignore = true)
+    SitterSearchResponse toSearchResponse(SitterProfile entity);
+
+    @Mapping(source = "user.fullName", target = "fullName")
+    @Mapping(source = "user.email", target = "email")
+    @Mapping(source = "user.phone", target = "phone")
+    @Mapping(source = "user.avatarUrl", target = "avatarUrl")
+    @Mapping(source = "kycReviewedBy.id", target = "kycReviewedById")
+    AdminSitterProfileResponse toAdminResponse(SitterProfile entity);
 }

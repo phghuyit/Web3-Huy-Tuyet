@@ -6,7 +6,9 @@ import com.example.identitypetservice.exception.AppException;
 import com.example.identitypetservice.exception.ErrorCode;
 import com.example.identitypetservice.mapper.user.PermissionMapper;
 import com.example.identitypetservice.model.user.Permission;
+import com.example.identitypetservice.model.user.Role;
 import com.example.identitypetservice.repository.user.PermissionRepository;
+import com.example.identitypetservice.repository.user.RoleRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -22,6 +24,7 @@ import java.util.List;
 public class PermissionService {
 
     PermissionRepository permissionRepository;
+    RoleRepository roleRepository;
     PermissionMapper permissionMapper;
 
     @Transactional
@@ -53,7 +56,13 @@ public class PermissionService {
 
     @Transactional
     public void delete(String permissionName) {
-        permissionRepository.delete(findPermission(permissionName));
+        Permission permission = findPermission(permissionName);
+        for (Role role : roleRepository.findAll()) {
+            if (role.getPermissions().remove(permission)) {
+                roleRepository.save(role);
+            }
+        }
+        permissionRepository.delete(permission);
     }
 
     private Permission findPermission(String permissionName) {

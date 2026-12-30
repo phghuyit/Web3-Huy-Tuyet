@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Icon from "@/components/ui/Icon";
 import { PawLoader } from "@/components/ui/States";
-import { useSitterEarnings } from "@/lib/sitterApi";
+import { useSitterEarnings } from "@/lib/api/sitterApi";
 import { useSession } from "@/lib/session";
 import { DataState, PageHeader } from "../../_components/ui";
 import BankCard from "./BankCard";

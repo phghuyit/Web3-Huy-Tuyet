@@ -22,7 +22,7 @@ import java.util.List;
 
 @Entity
 @Table(name = "sitter_profiles", indexes = {
-        @Index(columnList = "province, district")
+        @Index(columnList = "province, ward")
 })
 @Getter
 @Setter
@@ -54,7 +54,7 @@ public class SitterProfile {
     private String province;
 
     @Column(length = 100)
-    private String district;
+    private String ward;
 
     @Column(name = "address_detail", length = 300)
     private String addressDetail;

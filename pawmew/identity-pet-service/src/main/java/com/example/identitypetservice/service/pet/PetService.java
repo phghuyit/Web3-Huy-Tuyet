@@ -13,19 +13,15 @@ import com.example.identitypetservice.model.user.User;
 import com.example.identitypetservice.repository.pet.AnimalCategoryRepository;
 import com.example.identitypetservice.repository.pet.PetRepository;
 import com.example.identitypetservice.repository.user.UserRepository;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.validation.annotation.Validated;
 
 import java.util.List;
 
 @Service
-@Validated
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -37,7 +33,7 @@ public class PetService {
     PetMapper petMapper;
 
     @Transactional
-    public PetResponse create(@NotNull String ownerId, @NotNull @Valid PetCreateRequest request) {
+    public PetResponse create(String ownerId, PetCreateRequest request) {
         User owner = userRepository.findById(ownerId).orElseThrow(() ->
                 new AppException(ErrorCode.USER_NOT_EXISTED));
         if (owner.getStatus() != UserStatus.ACTIVE) {
@@ -51,18 +47,24 @@ public class PetService {
         return petMapper.toResponse(petRepository.saveAndFlush(pet));
     }
 
-    public List<PetResponse> getAll(@NotNull String ownerId) {
+    public List<PetResponse> getAll(String ownerId) {
         return petRepository.findAllByOwner_Id(ownerId).stream()
                 .map(petMapper::toResponse)
                 .toList();
     }
 
-    public PetResponse getById(@NotNull String ownerId, @NotNull String id) {
+    public PetResponse getById(String ownerId, String id) {
         return petMapper.toResponse(findPet(ownerId, id));
     }
 
+    public PetResponse getPublicById(String id) {
+        Pet pet = petRepository.findById(id).orElseThrow(() ->
+                new AppException(ErrorCode.PET_NOT_FOUND));
+        return petMapper.toResponse(pet);
+    }
+
     @Transactional
-    public PetResponse update(@NotNull String ownerId, @NotNull String id, @NotNull @Valid PetUpdateRequest request) {
+    public PetResponse update(String ownerId, String id, PetUpdateRequest request) {
         Pet pet = findPet(ownerId, id);
         AnimalCategory category = findCategory(request.getAnimalCategoryId());
         if (!category.getId().equals(pet.getAnimalCategory().getId())) {
@@ -74,7 +76,7 @@ public class PetService {
     }
 
     @Transactional
-    public void delete(@NotNull String ownerId, @NotNull String id) {
+    public void delete(String ownerId, String id) {
         petRepository.delete(findPet(ownerId, id));
     }
 

@@ -15,10 +15,10 @@ import lombok.experimental.FieldDefaults;
 public class UserUpdateRequest {
 
     @NotBlank
-    @Size(max = 255)
+    @Size(max = 150)
     String fullName;
 
-    @Size(max = 255)
+    @Size(max = 500)
     String avatarUrl;
 
     @Size(max = 20)

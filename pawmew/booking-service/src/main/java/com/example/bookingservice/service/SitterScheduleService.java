@@ -9,8 +9,6 @@ import com.example.bookingservice.mapper.SitterScheduleMapper;
 import com.example.bookingservice.model.SitterSchedule;
 import com.example.bookingservice.repository.SitterScheduleRepository;
 import jakarta.transaction.Transactional;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -28,7 +26,7 @@ public class SitterScheduleService {
     SitterScheduleMapper sitterScheduleMapper;
 
     @Transactional
-    public SitterScheduleResponse createSitterSchedule(@NotNull @Valid SitterScheduleCreationRequest request) {
+    public SitterScheduleResponse createSitterSchedule(SitterScheduleCreationRequest request) {
         if (!sitterScheduleRepository.existsBySitterIdAndWorkDate(request.sitterId(), request.workDate())) {
             if (request.visitCapacity() + request.boardingCapacity() <= 0) {
                 throw new AppException(ErrorCode.SCHEDULE_CAPACITY_INVALID);
@@ -42,7 +40,7 @@ public class SitterScheduleService {
 
     @Transactional
     public SitterScheduleResponse updateSitterSchedule(
-            @NotNull @Valid SitterScheduleUpdateRequest request,
+            SitterScheduleUpdateRequest request,
             String scheduleId
     ) {
         SitterSchedule sitterSchedule = sitterScheduleRepository.findById(scheduleId)

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { PawLoader } from "@/components/ui/States";
-import { saveSitterProfile, saveSitterServices, submitKyc, useSitterProfile } from "@/lib/sitterApi";
+import { saveSitterProfile, saveSitterServices, submitKyc, useSitterProfile } from "@/lib/api/sitterApi";
 import { useSession } from "@/lib/session";
 import { DataState, Notice } from "../../_components/ui";
 import EditProfileDialog from "./EditProfileDialog";

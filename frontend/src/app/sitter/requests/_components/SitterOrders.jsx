@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { PawLoader } from "@/components/ui/States";
 import Icon from "@/components/ui/Icon";
+import * as bookingApi from "@/lib/api/bookingApi";
 import { useSession } from "@/lib/session";
 import { useSitterOrders } from "@/lib/sitterOrders";
 import AcceptDialog from "../../_components/AcceptDialog";
@@ -64,18 +65,21 @@ export default function SitterOrders() {
         <button type="button" onClick={reload} className={`${btn("primary")} mt-4`}>Thử lại</button>
       </div>
     );
-  return <OrdersBoard initialOrders={data.orders} responseRate={data.responseRate} initialTab={initialTab} />;
+  return <OrdersBoard initialOrders={data.orders} responseRate={data.responseRate} initialTab={initialTab} onReload={reload} />;
 }
 
-// Chấp nhận / Từ chối / Check-in / Hoàn thành hiện chỉ đổi trạng thái trên giao diện.
-// TODO (nối backend): gọi API tương ứng của booking-service (xem lib/sitterOrders.js)
-function OrdersBoard({ initialOrders, responseRate, initialTab }) {
+function OrdersBoard({ initialOrders, responseRate, initialTab, onReload }) {
   const [orders, setOrders] = useState(initialOrders);
   const [now, setNow] = useState(() => Date.now());
   const [tab, setTab] = useState(initialTab);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [dialog, setDialog] = useState(null); // { type: "accept" | "reject" | "detail" | "complete", order }
   const [message, setMessage] = useState("");
+  const [actionError, setActionError] = useState("");
+
+  useEffect(() => {
+    setOrders(initialOrders);
+  }, [initialOrders]);
 
   // Đếm ngược: cập nhật mỗi 30 giây
   useEffect(() => {
@@ -111,21 +115,52 @@ function OrdersBoard({ initialOrders, responseRate, initialTab }) {
     close();
   };
 
-  const accept = (order) => {
-    update(order.id, { status: "AWAITING_PAYMENT", deadline: new Date(Date.now() + 12 * 60 * 60 * 1000).toISOString() }); // hạn thanh toán mẫu: 12 giờ
-    done(`Đã chấp nhận đơn ${order.id}. Đơn chuyển sang mục "Chờ thanh toán".`);
+  const accept = async (order) => {
+    setActionError("");
+    try {
+      const updated = await bookingApi.acceptBooking(order.id);
+      update(order.id, { status: updated?.status || "AWAITING_PAYMENT", deadline: updated?.paymentExpiresAt });
+      if (onReload) await onReload();
+      done(`Đã chấp nhận đơn ${order.bookingCode || order.id}. Đơn chuyển sang mục "Chờ thanh toán".`);
+    } catch (err) {
+      setActionError(err?.message || "Không chấp nhận được đơn.");
+      close();
+    }
   };
-  const reject = (order, reason) => {
-    update(order.id, { status: "REJECTED", reason });
-    done(`Đã từ chối đơn ${order.id}. Đơn chuyển sang mục "Đã hủy".`);
+  const reject = async (order, reason) => {
+    setActionError("");
+    try {
+      await bookingApi.rejectBooking(order.id, reason);
+      update(order.id, { status: "REJECTED", reason });
+      if (onReload) await onReload();
+      done(`Đã từ chối đơn ${order.bookingCode || order.id}. Đơn chuyển sang mục "Đã hủy".`);
+    } catch (err) {
+      setActionError(err?.message || "Không từ chối được đơn.");
+      close();
+    }
   };
-  const checkin = (order) => {
-    update(order.id, { status: "IN_PROGRESS" });
-    done(`Đã check-in đơn ${order.id}. Đơn chuyển sang mục "Đang chăm sóc".`);
+  const checkin = async (order) => {
+    setActionError("");
+    try {
+      await bookingApi.startBooking(order.id);
+      update(order.id, { status: "IN_PROGRESS" });
+      if (onReload) await onReload();
+      done(`Đã check-in đơn ${order.bookingCode || order.id}. Đơn chuyển sang mục "Đang chăm sóc".`);
+    } catch (err) {
+      setActionError(err?.message || "Không check-in được đơn.");
+    }
   };
-  const complete = (order) => {
-    update(order.id, { status: "COMPLETED", deadline: undefined });
-    done(`Đã hoàn thành đơn ${order.id}. Khách sẽ được mời đánh giá.`);
+  const complete = async (order) => {
+    setActionError("");
+    try {
+      await bookingApi.completeBooking(order.id);
+      update(order.id, { status: "COMPLETED", deadline: undefined });
+      if (onReload) await onReload();
+      done(`Đã hoàn thành đơn ${order.bookingCode || order.id}. Khách sẽ được mời đánh giá.`);
+    } catch (err) {
+      setActionError(err?.message || "Không hoàn thành được đơn.");
+      close();
+    }
   };
 
   const changeTab = (id) => {
@@ -141,6 +176,11 @@ function OrdersBoard({ initialOrders, responseRate, initialTab }) {
 
       <OrderTabs active={tab} counts={counts} onChange={changeTab} />
 
+      {actionError && (
+        <p role="alert" className="rounded-[20px] border-2 border-alert bg-alert/10 px-4 py-3 text-sm font-bold text-alert">
+          {actionError}
+        </p>
+      )}
       <p role="status" className={message ? "flex items-center gap-2 rounded-[20px] bg-mint px-4 py-3 text-sm font-bold text-[#2f5d27]" : "sr-only"}>
         {message && <Icon name="check" className="size-4 shrink-0" />}
         {message}
