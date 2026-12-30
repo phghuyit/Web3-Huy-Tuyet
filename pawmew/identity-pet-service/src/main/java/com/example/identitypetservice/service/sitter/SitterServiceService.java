@@ -15,19 +15,15 @@ import com.example.identitypetservice.repository.pet.AnimalCategoryRepository;
 import com.example.identitypetservice.repository.sitter.SitterProfileRepository;
 import com.example.identitypetservice.repository.sitter.SitterServiceRepository;
 import com.example.identitypetservice.repository.user.UserRepository;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.validation.annotation.Validated;
 
 import java.util.List;
 
 @Service
-@Validated
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -40,8 +36,8 @@ public class SitterServiceService {
     SitterServiceMapper sitterServiceMapper;
 
     @Transactional
-    public SitterServiceResponse create(@NotNull String sitterId,
-                                        @NotNull @Valid SitterServiceCreateRequest request) {
+    public SitterServiceResponse create(String sitterId,
+                                        SitterServiceCreateRequest request) {
         SitterProfile sitter = findSitter(sitterId);
         AnimalCategory category = findCategory(request.getAnimalCategoryId());
         checkActive(category);
@@ -55,21 +51,21 @@ public class SitterServiceService {
         return sitterServiceMapper.toResponse(sitterServiceRepository.saveAndFlush(service));
     }
 
-    public List<SitterServiceResponse> getAll(@NotNull String sitterId) {
+    public List<SitterServiceResponse> getAll(String sitterId) {
         return sitterServiceRepository.findAllBySitter_UserId(sitterId).stream()
                 .map(sitterServiceMapper::toResponse)
                 .toList();
     }
 
-    public SitterServiceResponse getById(@NotNull String id) {
+    public SitterServiceResponse getById(String id) {
         SitterService service = sitterServiceRepository.findById(id).orElseThrow(() ->
                 new AppException(ErrorCode.SITTER_SERVICE_NOT_FOUND));
         return sitterServiceMapper.toResponse(service);
     }
 
     @Transactional
-    public SitterServiceResponse update(@NotNull String sitterId, @NotNull String id,
-                                        @NotNull @Valid SitterServiceUpdateRequest request) {
+    public SitterServiceResponse update(String sitterId, String id,
+                                        SitterServiceUpdateRequest request) {
         findSitter(sitterId);
         SitterService service = findOwnedService(sitterId, id);
         AnimalCategory category = findCategory(request.getAnimalCategoryId());
@@ -87,7 +83,7 @@ public class SitterServiceService {
     }
 
     @Transactional
-    public void delete(@NotNull String sitterId, @NotNull String id) {
+    public void delete(String sitterId, String id) {
         sitterServiceRepository.delete(findOwnedService(sitterId, id));
     }
 

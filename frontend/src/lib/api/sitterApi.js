@@ -4,7 +4,76 @@
 // HIỆN TẠI TẤT CẢ ĐỀU DÙNG DỮ LIỆU MẪU (lib/mock/sitter*.js), chưa gọi backend:
 // - useX() trả về { status: "loading" | "error" | "ready", data, reload }, đang luôn "ready".
 // - Các hàm lưu (send/save/submit...) trả về Promise, đang giả lập độ trễ mạng; dữ liệu mất khi tải lại trang.
+import apiClient from "./apiClient.js";
 import { MOCK_EARNINGS_SUMMARY, MOCK_BANK_ACCOUNT, MOCK_DAILY_EARNINGS, MOCK_PAYOUTS, MOCK_TRANSACTIONS, PLATFORM_FEE_RATE } from "@/lib/mock/sitterEarnings";
+
+const SITTER_COLORS = ["bg-peach", "bg-lilac", "bg-mint", "bg-pink", "bg-butter"];
+const pickColor = (id = "") => {
+  let hash = 0;
+  for (let i = 0; i < id.length; i += 1) hash = (hash + id.charCodeAt(i)) % SITTER_COLORS.length;
+  return SITTER_COLORS[hash];
+};
+
+export function normalizeSitter(profile, userInfo = null, services = null) {
+  if (!profile) return null;
+  const rawServices = Array.isArray(services) ? services : Array.isArray(profile.services) ? profile.services : [];
+  return {
+    id: profile.userId,
+    name: profile.fullName || userInfo?.fullName || "Bảo mẫu PawMew",
+    avatarUrl: profile.avatarUrl || userInfo?.avatarUrl || null,
+    phone: userInfo?.phone ?? "",
+    bio: profile.bio ?? "",
+    certifications: profile.certifications ?? "",
+    experienceYears: profile.experienceYears ?? 0,
+    province: profile.province ?? "",
+    ward: profile.ward ?? "",
+    photos: Array.isArray(profile.facilityPhotoUrls) ? profile.facilityPhotoUrls : [],
+    kycStatus: profile.kycStatus ?? "VERIFIED",
+    isAcceptingBookings: profile.isAcceptingBookings !== false,
+    rating: Number(profile.rating ?? 0),
+    ratingCount: profile.ratingCount ?? 0,
+    color: pickColor(profile.userId),
+    offDays: [],
+    reviews: [],
+    services: rawServices
+      .filter((s) => s.isActive !== false)
+      .map((s) => ({
+        id: s.id,
+        type: s.serviceType,
+        animal: s.animalCategoryId,
+        animalName: s.animalCategoryName ?? "",
+        price: Number(s.basePrice ?? 0),
+        durationMinutes: s.durationMinutes ?? null,
+        maxPetWeightKg: s.maxPetWeightKg ?? null,
+        description: s.description ?? "",
+      })),
+  };
+}
+
+export async function searchSitters(filters = {}) {
+  const params = {};
+  if (filters.province) params.province = filters.province;
+  if (filters.ward) params.ward = filters.ward;
+  if (filters.animalCategoryId) params.animalCategoryId = filters.animalCategoryId;
+  if (filters.serviceType) params.serviceType = filters.serviceType;
+  if (filters.minPrice) params.minPrice = filters.minPrice;
+  if (filters.maxPrice) params.maxPrice = filters.maxPrice;
+  const list = await apiClient.get("/api/identity/sitters", { params });
+  return Array.isArray(list) ? list.map((item) => normalizeSitter(item)) : [];
+}
+
+export async function getSitterProfileById(sitterId) {
+  return apiClient.get(`/api/identity/sitter/profile/${sitterId}`);
+}
+
+export async function getSitterServicesById(sitterId) {
+  const list = await apiClient.get(`/api/identity/sitter/services/${sitterId}`);
+  return Array.isArray(list) ? list : [];
+}
+
+export async function getPublicUserById(userId) {
+  return apiClient.get(`/api/identity/user/${userId}/public`);
+}
 import { MOCK_CONVERSATIONS } from "@/lib/mock/sitterMessages";
 import { MOCK_FACILITY_PHOTOS, MOCK_KYC, MOCK_SITTER_PROFILE, MOCK_SITTER_SERVICES } from "@/lib/mock/sitterProfile";
 import { MOCK_MARKET_RATES, MOCK_SITTER_PRICING } from "@/lib/mock/sitterPricing";

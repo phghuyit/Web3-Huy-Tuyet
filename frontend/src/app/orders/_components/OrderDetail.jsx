@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import SitterAvatar from "@/app/sitters/_components/SitterAvatar";
 import Icon from "@/components/ui/Icon";
 import { EmptyState, PawLoader } from "@/components/ui/States";
@@ -37,24 +37,53 @@ function Stepper({ current }) {
 
 export default function OrderDetail({ id }) {
   const { user, ready: sessionReady } = useSession();
-  const { orders, ready, moveOrder } = useOrders();
+  const { orders, ready, fetchOrderById, moveOrder } = useOrders();
   const now = useNow(1000);
   const [dialog, setDialog] = useState(null); // "pay" | "cancel"
+  const [actionError, setActionError] = useState("");
+  const [fetching, setFetching] = useState(false);
 
-  if (!sessionReady || !ready || now === 0) return <PawLoader />;
+  const existingOrder = orders.find((item) => item.id === id);
+
+  useEffect(() => {
+    if (!user || !ready || existingOrder) return;
+    let active = true;
+    setFetching(true);
+    fetchOrderById(id)
+      .catch(() => {})
+      .finally(() => {
+        if (active) setFetching(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user, ready, existingOrder, fetchOrderById, id]);
+
+  if (!sessionReady || !ready || fetching || now === 0) return <PawLoader />;
   if (!user)
     return (
       <EmptyState title="Đăng nhập để xem đơn" action={<Link href={`/login?next=/orders/${id}`} className={button("pink")}>Đăng nhập</Link>}>
         Đơn đặt lịch được lưu theo tài khoản của bạn.
       </EmptyState>
     );
-  const order = orders.find((item) => item.id === id);
+  const order = existingOrder;
   if (!order)
     return (
       <EmptyState title="Không tìm thấy đơn" action={<Link href="/orders" className={button("pink")}>Về danh sách đơn</Link>}>
         Đơn này không tồn tại hoặc không thuộc tài khoản của bạn.
       </EmptyState>
     );
+
+  const runAction = async (fn) => {
+    setActionError("");
+    try {
+      await fn();
+      return true;
+    } catch (err) {
+      setActionError(err?.message || "Thao tác thất bại. Vui lòng thử lại.");
+      return false;
+    }
+  };
 
   const status = effectiveStatus(order, now);
   const expiredFrom = order.status !== status ? order.status : null;
@@ -89,7 +118,7 @@ export default function OrderDetail({ id }) {
         <div className="flex flex-wrap items-center gap-4">
           <SitterAvatar sitter={{ id: order.sitterId, name: order.sitterName }} className="size-16 bg-white" />
           <div className="min-w-0 flex-1">
-            <h1 className="text-3xl font-extrabold">Đơn {order.id}</h1>
+            <h1 className="text-3xl font-extrabold">Đơn {order.bookingCode || order.id}</h1>
             <p className="mt-0.5">
               <Link href={`/sitters/${order.sitterId}`} className="font-bold underline underline-offset-4">{order.sitterName}</Link>
               <span className="text-cocoa/70"> · Đặt lúc {fmtDateTime(order.createdAt)}</span>
@@ -101,6 +130,12 @@ export default function OrderDetail({ id }) {
         {!bad && <Stepper current={status === "COMPLETED" ? STEPS.length : STEP_OF[status]} />}
 
         <p className="mt-5 rounded-2xl bg-white/70 p-4 font-bold tabular-nums">{banner}</p>
+
+        {actionError && (
+          <p role="alert" className="mt-3 rounded-2xl border-2 border-alert bg-white px-4 py-3 text-sm font-bold text-alert">
+            {actionError}
+          </p>
+        )}
 
         {(status === "AWAITING_PAYMENT" || canCancel || bad) && (
           <div className="mt-4 flex flex-wrap gap-3">
@@ -129,7 +164,7 @@ export default function OrderDetail({ id }) {
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={pet.photo} alt="" className="size-6 rounded-full border border-cocoa object-cover" />
                     )}
-                    {pet.name} <span className="font-normal text-cocoa/70">· {animalName(pet.animal)}</span>
+                    {pet.name} <span className="font-normal text-cocoa/70">· {pet.animalName || animalName(pet.animal)}</span>
                   </li>
                 ))}
               </ul>
@@ -175,12 +210,12 @@ export default function OrderDetail({ id }) {
           <div className="mt-3 flex flex-wrap gap-2">
             {status === "PENDING_SITTER" && (
               <>
-                <button type="button" onClick={() => moveOrder(order.id, "AWAITING_PAYMENT", `${order.sitterName} chấp nhận đơn`, { acceptedAt: new Date().toISOString() })} className={button("mint", "sm")}>Bảo mẫu chấp nhận</button>
-                <button type="button" onClick={() => moveOrder(order.id, "REJECTED", `${order.sitterName} từ chối đơn`)} className={button("white", "sm")}>Bảo mẫu từ chối</button>
+                <button type="button" onClick={() => runAction(() => moveOrder(order.id, "AWAITING_PAYMENT"))} className={button("mint", "sm")}>Bảo mẫu chấp nhận</button>
+                <button type="button" onClick={() => runAction(() => moveOrder(order.id, "REJECTED"))} className={button("white", "sm")}>Bảo mẫu từ chối</button>
               </>
             )}
-            {status === "CONFIRMED" && <button type="button" onClick={() => moveOrder(order.id, "IN_PROGRESS", `${order.sitterName} bắt đầu chăm sóc`, { startedAt: new Date().toISOString() })} className={button("mint", "sm")}>Bảo mẫu bắt đầu chăm sóc</button>}
-            {status === "IN_PROGRESS" && <button type="button" onClick={() => moveOrder(order.id, "COMPLETED", `${order.sitterName} hoàn thành dịch vụ`, { completedAt: new Date().toISOString() })} className={button("mint", "sm")}>Bảo mẫu bấm hoàn thành</button>}
+            {status === "CONFIRMED" && <button type="button" onClick={() => runAction(() => moveOrder(order.id, "IN_PROGRESS"))} className={button("mint", "sm")}>Bảo mẫu bắt đầu chăm sóc</button>}
+            {status === "IN_PROGRESS" && <button type="button" onClick={() => runAction(() => moveOrder(order.id, "COMPLETED"))} className={button("mint", "sm")}>Bảo mẫu bấm hoàn thành</button>}
           </div>
         </section>
       )}
@@ -189,10 +224,9 @@ export default function OrderDetail({ id }) {
         <PayDialog
           order={order}
           onClose={() => setDialog(null)}
-          onPaid={() => {
-            const at = new Date().toISOString();
-            moveOrder(order.id, "CONFIRMED", "Thanh toán VNPay thành công", { paidAt: at, confirmedAt: at });
-            setDialog(null);
+          onPaid={async () => {
+            const ok = await runAction(() => moveOrder(order.id, "CONFIRMED"));
+            if (ok) setDialog(null);
           }}
         />
       )}
@@ -201,9 +235,9 @@ export default function OrderDetail({ id }) {
           order={order}
           status={status}
           onClose={() => setDialog(null)}
-          onConfirm={({ reason, refundBankInfo, lateCancel }) => {
-            moveOrder(order.id, "CANCELLED", "Bạn đã hủy đơn", { cancelledAt: new Date().toISOString(), cancelReason: reason, refundBankInfo, lateCancel });
-            setDialog(null);
+          onConfirm={async ({ reason, refundBankInfo, lateCancel }) => {
+            const ok = await runAction(() => moveOrder(order.id, "CANCELLED", "Bạn đã hủy đơn", { cancelReason: reason, refundBankInfo, lateCancel }));
+            if (ok) setDialog(null);
           }}
         />
       )}

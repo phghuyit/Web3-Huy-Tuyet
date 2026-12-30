@@ -1,7 +1,7 @@
 package com.example.bookingservice.model;
 
-import com.example.bookingservice.enums.ServiceLocation;
 import com.example.bookingservice.enums.ServiceType;
+import com.example.bookingservice.enums.SlotType;
 import com.example.bookingservice.exception.AppException;
 import com.example.bookingservice.exception.ErrorCode;
 import jakarta.persistence.*;
@@ -64,10 +64,9 @@ public class SitterSchedule {
     @Column(nullable = false)
     Boolean isAvailable = true;
 
-    @Builder.Default
     @Version
     @Column(nullable = false)
-    Long version = 0L;
+    Long version;
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
@@ -83,16 +82,24 @@ public class SitterSchedule {
         if (!Boolean.TRUE.equals(this.isAvailable)) {
             throw new AppException(ErrorCode.SCHEDULE_UNAVAILABLE);
         }
-        if (type.getDefaultLocation() == ServiceLocation.SITTER_HOME) {
-            if (this.boardingBooked + amount >= this.boardingCapacity) {
+        if (type.getDefaultSlotType() == SlotType.BOARDING) {
+            if (this.boardingBooked + amount > this.boardingCapacity) {
                 throw new AppException(ErrorCode.SCHEDULE_BOARDING_FULL);
             }
             this.setBoardingBooked(this.getBoardingBooked() + amount);
         } else {
-            if (this.visitBooked + amount >= this.visitCapacity) {
+            if (this.visitBooked + amount > this.visitCapacity) {
                 throw new AppException(ErrorCode.SCHEDULE_VISIT_FULL);
             }
             this.setVisitBooked(this.getVisitBooked() + amount);
+        }
+    }
+
+    public void releaseSlot(SlotType slotType, int amount) {
+        if (slotType == SlotType.BOARDING) {
+            this.boardingBooked = Math.max(0, this.boardingBooked - amount);
+        } else {
+            this.visitBooked = Math.max(0, this.visitBooked - amount);
         }
     }
 }

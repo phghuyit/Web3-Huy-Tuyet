@@ -94,10 +94,9 @@ public class Booking {
     @Column(nullable = false)
     private Boolean isLateCancellation = false;
 
-    @Builder.Default
     @Column(nullable = false)
     @Version
-    private Long version = 0L;
+    private Long version;
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)

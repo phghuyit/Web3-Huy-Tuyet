@@ -1,20 +1,10 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import * as petApi from "@/lib/api/petApi";
 import { useSession } from "@/lib/session";
 
-// DỮ LIỆU MẪU: bé của từng tài khoản lưu ở localStorage theo email (thực tế là bảng pets, owner_id = người dùng).
-// Pet: { id, name, animal: "dog"|"cat"|"small", breed, gender: "male"|"female"|"", birthDate, weightKg, vaccinated, notes }
-const KEY = "pawmew-mock-pets";
 const Ctx = createContext(null);
-
-const readAll = () => {
-  try {
-    return JSON.parse(localStorage.getItem(KEY)) ?? {};
-  } catch {
-    return {};
-  }
-};
 
 // Tuổi hiển thị từ ngày sinh: "8 tháng" hoặc "2 tuổi"
 export function ageLabel(birthDate) {
@@ -29,40 +19,71 @@ export function ageLabel(birthDate) {
 }
 
 export function PetsProvider({ children }) {
-  const { user } = useSession();
-  const owner = (user?.email ?? "").toLowerCase();
-  const [all, setAll] = useState({});
+  const { user, ready: sessionReady } = useSession();
+  const [pets, setPets] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    setAll(readAll());
-    setReady(true);
+    let active = true;
+    petApi
+      .getAnimalCategories()
+      .then((list) => {
+        if (active) setCategories(list);
+      })
+      .catch(() => {
+        if (active) setCategories([]);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const save = useCallback(
-    (update) => {
-      setAll((prev) => {
-        const next = { ...prev, [owner]: update(prev[owner] ?? []) };
-        localStorage.setItem(KEY, JSON.stringify(next));
-        return next;
-      });
-    },
-    [owner],
-  );
+  const reloadPets = useCallback(async () => {
+    if (!user?.id) {
+      setPets([]);
+      setReady(true);
+      return [];
+    }
+    try {
+      const list = await petApi.getMyPets();
+      setPets(list);
+      return list;
+    } catch {
+      setPets([]);
+      return [];
+    } finally {
+      setReady(true);
+    }
+  }, [user?.id]);
 
-  const addPet = useCallback(
-    (data) => {
-      const pet = { ...data, id: `pet-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}` };
-      save((list) => [...list, pet]);
-      return pet;
-    },
-    [save],
-  );
-  const updatePet = useCallback((id, data) => save((list) => list.map((pet) => (pet.id === id ? { ...pet, ...data } : pet))), [save]);
-  const removePet = useCallback((id) => save((list) => list.filter((pet) => pet.id !== id)), [save]);
+  useEffect(() => {
+    if (!sessionReady) return;
+    setReady(false);
+    reloadPets();
+  }, [sessionReady, reloadPets]);
 
-  const pets = owner ? (all[owner] ?? []) : [];
-  const value = useMemo(() => ({ pets, ready, addPet, updatePet, removePet }), [pets, ready, addPet, updatePet, removePet]);
+  const addPet = useCallback(async (data) => {
+    const created = await petApi.createPet(data);
+    setPets((prev) => [...prev, created]);
+    return created;
+  }, []);
+
+  const updatePet = useCallback(async (id, data) => {
+    const updated = await petApi.updatePet(id, data);
+    setPets((prev) => prev.map((pet) => (pet.id === id ? updated : pet)));
+    return updated;
+  }, []);
+
+  const removePet = useCallback(async (id) => {
+    await petApi.deletePet(id);
+    setPets((prev) => prev.filter((pet) => pet.id !== id));
+  }, []);
+
+  const value = useMemo(
+    () => ({ pets, categories, ready, reloadPets, addPet, updatePet, removePet }),
+    [pets, categories, ready, reloadPets, addPet, updatePet, removePet],
+  );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

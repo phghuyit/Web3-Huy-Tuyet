@@ -12,6 +12,8 @@ import java.util.Optional;
 public interface SitterServiceRepository extends JpaRepository<SitterService, String> {
     List<SitterService> findAllBySitter_UserId(String sitterId);
 
+    List<SitterService> findAllBySitter_UserIdInAndIsActiveTrue(List<String> sitterIds);
+
     Optional<SitterService> findByIdAndSitter_UserId(String id, String sitterId);
 
     boolean existsBySitter_UserIdAndAnimalCategory_IdAndServiceType(

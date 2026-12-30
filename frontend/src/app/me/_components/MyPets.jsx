@@ -13,7 +13,18 @@ import { ageLabel, usePets } from "@/lib/pets";
 import { useSession } from "@/lib/session";
 
 const TONE = { dog: "bg-peach", cat: "bg-lilac", small: "bg-mint" };
-const animalName = (id) => ANIMALS.find((item) => item.id === id)?.name ?? id;
+const petKind = (pet) => {
+  const text = `${pet?.animalName ?? ""} ${pet?.animal ?? ""}`.toLowerCase();
+  if (text.includes("chó") || text.includes("dog")) return "dog";
+  if (text.includes("mèo") || text.includes("cat")) return "cat";
+  return "small";
+};
+const animalName = (pet, categories = []) =>
+  pet?.animalName ||
+  categories.find((item) => item.id === pet?.animal)?.name ||
+  ANIMALS.find((item) => item.id === pet?.animal)?.name ||
+  pet?.animal ||
+  "Thú cưng";
 
 function PetAvatar({ animal, photo }) {
   if (photo)
@@ -55,14 +66,16 @@ function ConfirmDelete({ pet, onCancel, onConfirm }) {
 
 export default function MyPets() {
   const { user, ready: sessionReady } = useSession();
-  const { pets, ready, addPet, updatePet, removePet } = usePets();
+  const { pets, categories, ready, addPet, updatePet, removePet } = usePets();
   const [editing, setEditing] = useState(null); // null | "new" | pet
   const [confirmId, setConfirmId] = useState(null);
+  const [actionError, setActionError] = useState("");
   const confirmPet = pets.find((pet) => pet.id === confirmId);
 
-  const save = (data) => {
-    if (editing === "new") addPet(data);
-    else updatePet(editing.id, data);
+  const save = async (data) => {
+    setActionError("");
+    if (editing === "new") await addPet(data);
+    else await updatePet(editing.id, data);
     setEditing(null);
   };
 
@@ -79,6 +92,11 @@ export default function MyPets() {
         )}
       </div>
 
+      {actionError && (
+        <p role="alert" className="mt-4 rounded-2xl border-2 border-alert bg-alert/10 px-4 py-2 text-sm font-bold text-alert">
+          {actionError}
+        </p>
+      )}
       {!sessionReady || !ready ? (
         <PawLoader />
       ) : !user ? (
@@ -99,11 +117,11 @@ export default function MyPets() {
             <li key={pet.id}>
               <article className="flex h-full flex-col rounded-[24px] border-2 border-cocoa/15 bg-cream p-5">
                 <div className="flex items-center gap-4">
-                  <PetAvatar animal={pet.animal} photo={pet.photo} />
+                  <PetAvatar animal={petKind(pet)} photo={pet.photo} />
                   <div className="min-w-0">
                     <h3 className="truncate text-xl font-extrabold">{pet.name}</h3>
                     <p className="truncate text-sm text-cocoa/75">
-                      {animalName(pet.animal)}
+                      {animalName(pet, categories)}
                       {pet.breed && ` · ${pet.breed}`}
                     </p>
                   </div>
@@ -131,9 +149,15 @@ export default function MyPets() {
         <ConfirmDelete
           pet={confirmPet}
           onCancel={() => setConfirmId(null)}
-          onConfirm={() => {
-            removePet(confirmPet.id);
-            setConfirmId(null);
+          onConfirm={async () => {
+            try {
+              setActionError("");
+              await removePet(confirmPet.id);
+            } catch (err) {
+              setActionError(err?.message || "Không xóa được hồ sơ bé.");
+            } finally {
+              setConfirmId(null);
+            }
           }}
         />
       )}

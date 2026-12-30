@@ -1,8 +1,8 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { getAccessToken, onUnauthorized } from "./apiClient";
-import * as authService from "./authService";
+import { getAccessToken, onUnauthorized } from "./api/apiClient";
+import * as authApi from "./api/authApi";
 
 // Hằng số tương thích với giao diện hiện có; dữ liệu sitterStatus/mode tạm giữ localStorage cho tới khi nối API hồ sơ sitter.
 export const DEMO_ACCOUNT = { name: "Minh Anh", email: "minhanh@example.com", password: "12345678" };
@@ -28,6 +28,8 @@ const read = (key) => {
 const idOf = (user) => (user?.email ?? user?.name ?? "").toLowerCase();
 const hasSitterRole = (user) =>
   Array.isArray(user?.roles) && user.roles.some((r) => (typeof r === "string" ? r : r?.name) === "PET_SITTER");
+export const hasAdminRole = (user) =>
+  Array.isArray(user?.roles) && user.roles.some((r) => (typeof r === "string" ? r : r?.name) === "ADMIN");
 
 export function SessionProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -44,9 +46,9 @@ export function SessionProvider({ children }) {
       let profile = null;
       if (token) {
         try {
-          profile = await authService.getMyInfo();
+          profile = await authApi.getMyInfo();
         } catch {
-          authService.logout();
+          authApi.logout();
         }
       } else {
         await Promise.resolve();
@@ -70,15 +72,15 @@ export function SessionProvider({ children }) {
   const sitterStatus = hasSitterRole(user) ? "VERIFIED" : (id && sitters[id]) || "NONE";
 
   const login = useCallback(async ({ email, password }) => {
-    await authService.login({ email: email.trim(), password });
-    const profile = await authService.getMyInfo();
+    await authApi.login({ email: email.trim(), password });
+    const profile = await authApi.getMyInfo();
     setUser(profile);
     return profile;
   }, []);
 
   const register = useCallback(async ({ fullName, email, password, phone }) => {
     const cleanEmail = email.trim();
-    await authService.register({ fullName: fullName.trim(), email: cleanEmail, password, phone });
+    await authApi.register({ fullName: fullName.trim(), email: cleanEmail, password, phone });
     return login({ email: cleanEmail, password });
   }, [login]);
 
@@ -88,7 +90,7 @@ export function SessionProvider({ children }) {
   }, []);
 
   const logout = useCallback(() => {
-    authService.logout();
+    authApi.logout();
     setUser(null);
   }, []);
 
@@ -118,12 +120,14 @@ export function SessionProvider({ children }) {
   );
 
   const isSitter = sitterStatus === "VERIFIED";
+  const isAdmin = hasAdminRole(user);
   const value = useMemo(
     () => ({
       user,
       ready,
       sitterStatus,
       isSitter,
+      isAdmin,
       mode: isSitter ? (modes[id] ?? "customer") : "customer",
       login,
       register,
@@ -133,7 +137,7 @@ export function SessionProvider({ children }) {
       approveSitter: () => setSitterStatus("VERIFIED"), // GIẢ LẬP Admin duyệt, bỏ khi có API thật
       setMode,
     }),
-    [user, ready, sitterStatus, isSitter, modes, id, login, register, logout, updateProfile, setSitterStatus, setMode],
+    [user, ready, sitterStatus, isSitter, isAdmin, modes, id, login, register, logout, updateProfile, setSitterStatus, setMode],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Field, { PasswordField } from "@/components/ui/Field";
 import { SubmitButton } from "@/components/ui/Form";
-import { nameFromEmail, useSession } from "@/lib/session";
+import { hasAdminRole, nameFromEmail, useSession } from "@/lib/session";
 import { useTagName } from "./AuthTag";
 
 const EMAIL_OK = /^\S+@\S+\.\S+$/;
@@ -28,15 +28,16 @@ export default function LoginForm() {
       setError("Vui lòng nhập email hợp lệ.");
       return;
     }
-    if (values.password.length < 8) {
-      setError("Mật khẩu phải có ít nhất 8 ký tự.");
+    if (values.password.length < 6) {
+      setError("Mật khẩu phải có ít nhất 6 ký tự.");
       return;
     }
     setSubmitting(true);
     try {
-      await login(values);
+      const profile = await login(values);
       const next = new URLSearchParams(window.location.search).get("next");
-      router.push(next?.startsWith("/") && !next.startsWith("//") ? next : "/");
+      const safeNext = next?.startsWith("/") && !next.startsWith("//") ? next : null;
+      router.push(safeNext ?? (hasAdminRole(profile) ? "/admin" : "/"));
     } catch (err) {
       setError(err.message);
     } finally {

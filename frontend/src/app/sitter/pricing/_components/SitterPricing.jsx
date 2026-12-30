@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { PawLoader } from "@/components/ui/States";
-import { saveSitterPricing, useSitterPricing } from "@/lib/sitterApi";
+import { saveSitterPricing, useSitterPricing } from "@/lib/api/sitterApi";
 import { useSession } from "@/lib/session";
 import { btn } from "../../_components/overview/shared";
 import { DataState, HeaderStat, Notice, PageHeader } from "../../_components/ui";

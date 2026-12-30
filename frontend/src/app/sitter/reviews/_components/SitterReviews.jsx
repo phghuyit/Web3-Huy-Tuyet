@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import Icon from "@/components/ui/Icon";
 import { PawLoader } from "@/components/ui/States";
-import { replyToReview, useSitterReviews } from "@/lib/sitterApi";
+import { replyToReview, useSitterReviews } from "@/lib/api/sitterApi";
 import { useSession } from "@/lib/session";
 import ImageViewer from "../../_components/ImageViewer";
 import { btn } from "../../_components/overview/shared";

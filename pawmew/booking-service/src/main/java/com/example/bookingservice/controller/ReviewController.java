@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("api/reviews")
+@RequestMapping("/api/reviews")
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class ReviewController {
@@ -27,8 +27,8 @@ public class ReviewController {
     }
 
     @GetMapping
-    public List<ReviewResponse> getAllReview() {
-        return reviewService.getAllReview();
+    public List<ReviewResponse> getAllReview(@RequestParam(required = false) String sitterId) {
+        return reviewService.getAllReview(sitterId);
     }
 
     @GetMapping("/{reviewId}")

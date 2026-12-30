@@ -15,13 +15,23 @@ function Editor({ kind, item, list, onSave, onClose }) {
   const [form, setForm] = useState({ name: "", description: "", iconUrl: "", displayOrder: list.length + 1, isActive: true, ...item });
   const [error, setError] = useState("");
   const set = (key) => (e) => setForm((prev) => ({ ...prev, [key]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
-  const save = () => {
+  const save = async () => {
     const name = form.name.trim();
     const slug = item.slug ?? slugify(name); // sửa tên không đổi slug để các link cũ vẫn chạy
     if (!slug) return setError("Hãy nhập tên.");
     if (list.some((c) => c.slug === slug && c.id !== item.id)) return setError("Tên này đã có trong danh sách.");
-    onSave({ ...form, id: item.id ?? crypto.randomUUID(), name, slug, displayOrder: Number(form.displayOrder) || 0 });
-    onClose();
+    try {
+      await onSave({
+        ...form,
+        id: kind === "animal" ? item.id : (item.id ?? crypto.randomUUID()),
+        name,
+        slug,
+        displayOrder: Number(form.displayOrder) || 0,
+      });
+      onClose();
+    } catch (err) {
+      setError(err.message);
+    }
   };
   return (
     <Dialog title={item.id ? `Sửa ${item.name}` : KINDS[kind].add} onClose={onClose} footer={<><Button onClick={onClose}>Quay lại</Button><Button kind="primary" onClick={save}>Lưu</Button></>}>

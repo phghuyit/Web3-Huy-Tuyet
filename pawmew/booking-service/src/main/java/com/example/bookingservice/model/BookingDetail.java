@@ -43,7 +43,7 @@ public class BookingDetail {
     private String serviceAddress;
 
     @Column(length = 100, nullable = false)
-    private String serviceDistrict;
+    private String serviceWard;
 
     @Column(length = 100, nullable = false)
     private String serviceProvince;

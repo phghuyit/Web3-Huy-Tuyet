@@ -8,21 +8,17 @@ import com.example.identitypetservice.exception.ErrorCode;
 import com.example.identitypetservice.mapper.pet.AnimalCategoryMapper;
 import com.example.identitypetservice.model.pet.AnimalCategory;
 import com.example.identitypetservice.repository.pet.AnimalCategoryRepository;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.validation.annotation.Validated;
 
 import java.util.ArrayList;
 import java.util.List;
 
 @Service
-@Validated
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -32,7 +28,7 @@ public class AnimalCategoryService {
     AnimalCategoryMapper animalCategoryMapper;
 
     @Transactional
-    public AnimalCategoryResponse create(@NotNull @Valid AnimalCategoryCreateRequest request) {
+    public AnimalCategoryResponse create(AnimalCategoryCreateRequest request) {
         if (animalCategoryRepository.existsBySlug(request.getSlug())) {
             throw new AppException(ErrorCode.ANIMAL_CATEGORY_EXISTED);
         }
@@ -54,12 +50,12 @@ public class AnimalCategoryService {
         return responses;
     }
 
-    public AnimalCategoryResponse getById(@NotNull String id) {
+    public AnimalCategoryResponse getById(String id) {
         return animalCategoryMapper.toResponse(findCategory(id));
     }
 
     @Transactional
-    public AnimalCategoryResponse update(@NotNull String id, @NotNull @Valid AnimalCategoryUpdateRequest request) {
+    public AnimalCategoryResponse update(String id, AnimalCategoryUpdateRequest request) {
         AnimalCategory category = findCategory(id);
         if (animalCategoryRepository.existsBySlugAndIdNot(request.getSlug(), id)) {
             throw new AppException(ErrorCode.ANIMAL_CATEGORY_EXISTED);
@@ -69,7 +65,7 @@ public class AnimalCategoryService {
     }
 
     @Transactional
-    public void delete(@NotNull String id) {
+    public void delete(String id) {
         AnimalCategory category = findCategory(id);
         category.setIsActive(false);
         animalCategoryRepository.save(category);

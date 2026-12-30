@@ -8,6 +8,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 @FeignClient(name = "identity-pet-service", contextId = "userClient")
 public interface UserClient {
 
-    @GetMapping("api/identity/user/{userId}")
+    @GetMapping("api/identity/user/{userId}/public")
     UserClientResponse getUserById(@PathVariable String userId);
 }
