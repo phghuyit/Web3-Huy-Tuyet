@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { PawLoader } from "@/components/ui/States";
-import { saveSitterSettings, useSitterSettings } from "@/lib/sitterApi";
+import { saveSitterSettings, useSitterProfile, useSitterSettings } from "@/lib/sitterApi";
 import { useSession } from "@/lib/session";
 import { btn } from "../../_components/overview/shared";
 import { DataState, Notice, PageHeader } from "../../_components/ui";
@@ -29,6 +29,7 @@ function validate(settings) {
 }
 
 function SettingsBoard({ data }) {
+  const { data: sitter } = useSitterProfile(); // khu vực nhận chăm sóc nằm trong tỉnh/thành của bảo mẫu
   // saved: bản đã lưu; draft: bản đang sửa. Chỉ lưu khi bấm "Lưu thay đổi".
   const [saved, setSaved] = useState(data.settings);
   const [draft, setDraft] = useState(data.settings);
@@ -74,7 +75,7 @@ function SettingsBoard({ data }) {
     <div className="space-y-5 pb-4">
       <PageHeader icon="settings" title="Cài đặt" description="Quản lý thông báo, quyền riêng tư và tùy chọn nhận đơn." />
       <NotificationSection value={draft.notifications} onChange={change("notifications")} />
-      <BookingSection value={draft.booking} onChange={change("booking")} errors={errors} />
+      <BookingSection value={draft.booking} onChange={change("booking")} errors={errors} province={sitter?.profile.province} />
       <DisplaySection value={draft.account} onChange={change("account")} />
 
       {/* Thanh lưu dính đáy khi có thay đổi hoặc vừa lưu xong */}

@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, Suspense, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import Icon from "@/components/ui/Icon";
+import AddressSelects from "@/components/ui/AddressSelects";
 import Field from "@/components/ui/Field";
 import { button } from "@/components/ui/button";
 import { useSession } from "@/lib/session";
@@ -25,6 +26,7 @@ function Group({ title, children }) {
 
 // Các trường bám theo bảng sitter_profiles
 function SitterForm({ onSubmit, onClose }) {
+  const [place, setPlace] = useState({ province: "", ward: "" });
   return (
     <form
       onSubmit={(event) => {
@@ -46,8 +48,7 @@ function SitterForm({ onSubmit, onClose }) {
 
       <Group title="Địa chỉ nhà bảo mẫu">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Tỉnh / Thành phố" name="province" required />
-          <Field label="Quận / Huyện" name="district" required />
+          <AddressSelects {...place} onChange={setPlace} required />
         </div>
         <Field label="Số nhà, tên đường" name="addressDetail" required />
         <label className="block">

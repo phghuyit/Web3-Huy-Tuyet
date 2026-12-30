@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import AddressSelects from "@/components/ui/AddressSelects";
 import Field from "@/components/ui/Field";
 import Icon from "@/components/ui/Icon";
 import { button } from "@/components/ui/button";
@@ -17,11 +18,11 @@ const AT_CUSTOMER_HOME = ["WALKING", "DROP_IN"];
 const animalName = (id) => ANIMALS.find((a) => a.id === id)?.name ?? id;
 const today = () => new Date().toLocaleDateString("sv-SE");
 const dayOf = (value) => new Date(`${value}T00:00:00`);
-const emptyLine = (home = {}) => ({ on: false, date: "", endDate: "", time: "09:00", units: 1, pets: [], address: home.address ?? "", district: home.district ?? "", province: home.province ?? "" });
+const emptyLine = (home = {}) => ({ on: false, date: "", endDate: "", time: "09:00", units: 1, pets: [], address: home.address ?? "", ward: home.ward ?? "", province: home.province ?? "" });
 
 export default function BookingModal({ sitter, initialType, onClose }) {
   const { user } = useSession();
-  const home = { address: user?.address, district: user?.district, province: user?.province }; // địa chỉ mặc định trong hồ sơ
+  const home = { address: user?.address, ward: user?.ward, province: user?.province }; // địa chỉ mặc định trong hồ sơ
   const types = useMemo(() => Object.keys(SERVICE_LABELS).filter((t) => sitter.services.some((s) => s.type === t)), [sitter]);
   const [lines, setLines] = useState(() => Object.fromEntries(types.map((t) => [t, { ...emptyLine(home), on: t === initialType }])));
   const { pets, addPet } = usePets();
@@ -63,7 +64,7 @@ export default function BookingModal({ sitter, initialType, onClose }) {
         else if (line.date) units = Math.round((dayOf(line.endDate) - dayOf(line.date)) / 86400000);
       } else units = Math.max(1, Number(line.units) || 1);
       if (line.pets.length === 0) errors.push("Chọn ít nhất một bé.");
-      if (AT_CUSTOMER_HOME.includes(type) && (!line.address.trim() || !line.district.trim() || !line.province.trim())) errors.push("Nhập đủ địa chỉ nhà bạn.");
+      if (AT_CUSTOMER_HOME.includes(type) && (!line.address.trim() || !line.ward || !line.province)) errors.push("Nhập đủ địa chỉ nhà bạn.");
     }
     const petLines = line.pets.map((id) => {
       const pet = pets.find((p) => p.id === id);
@@ -100,7 +101,7 @@ export default function BookingModal({ sitter, initialType, onClose }) {
         time: c.type === "BOARDING" ? "09:00" : c.line.time,
         units: c.units,
         pets: c.petLines.map((p) => ({ id: p.pet.id, name: p.pet.name, animal: p.pet.animal, photo: p.pet.photo })),
-        ...(AT_CUSTOMER_HOME.includes(c.type) ? { address: c.line.address.trim(), district: c.line.district.trim(), province: c.line.province.trim() } : {}),
+        ...(AT_CUSTOMER_HOME.includes(c.type) ? { address: c.line.address.trim(), ward: c.line.ward, province: c.line.province } : {}),
         subtotal: c.subtotal,
       })),
     });
@@ -225,8 +226,7 @@ export default function BookingModal({ sitter, initialType, onClose }) {
                           <div className="space-y-3">
                             <Field label="Địa chỉ nhà bạn" value={line.address} onChange={(e) => patch(type, { address: e.target.value })} placeholder="Số nhà, tên đường" />
                             <div className="grid gap-3 sm:grid-cols-2">
-                              <Field label="Quận / Huyện" value={line.district} onChange={(e) => patch(type, { district: e.target.value })} />
-                              <Field label="Tỉnh / Thành phố" value={line.province} onChange={(e) => patch(type, { province: e.target.value })} />
+                              <AddressSelects province={line.province} ward={line.ward} onChange={(place) => patch(type, place)} />
                             </div>
                           </div>
                         )}

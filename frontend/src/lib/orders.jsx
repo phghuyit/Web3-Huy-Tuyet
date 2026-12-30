@@ -6,7 +6,7 @@ import { useSession } from "@/lib/session";
 // ĐƠN MẪU lưu ở localStorage theo email (thực tế là bảng bookings + booking_details trong booking-service).
 // Order: { id: "BK-XXXXXX", sitterId, sitterName, status, createdAt, total, lines: [...], events: [{ label, at }],
 //          acceptedAt?, confirmedAt?, paidAt?, startedAt?, completedAt?, cancelReason?, refundBankInfo?, lateCancel? }
-// line: { type, date, endDate?, time, units, pets: [{ id, name, animal, photo }], address?, district?, province?, subtotal }
+// line: { type, date, endDate?, time, units, pets: [{ id, name, animal, photo }], address?, ward?, province?, subtotal }
 const KEY = "pawmew-mock-orders";
 const Ctx = createContext(null);
 

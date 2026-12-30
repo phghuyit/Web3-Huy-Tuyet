@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import AddressSelects from "@/components/ui/AddressSelects";
 import Modal from "@/components/ui/Modal";
 import { btn } from "../../_components/overview/shared";
+import ServiceAreaPicker from "../../_components/ServiceAreaPicker";
 import { FormField } from "../../_components/ui";
-import { ageOf, ANIMAL_OPTIONS, GENDERS, SERVICE_AREAS } from "./profileShared";
+import { ageOf, ANIMAL_OPTIONS, GENDERS } from "./profileShared";
 
 const PHONE = /^(0|\+84)(3|5|7|8|9)\d{8}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -17,6 +19,8 @@ function validate(form) {
   if (!PHONE.test(form.phone.replace(/[\s.]/g, ""))) errors.phone = "Số điện thoại Việt Nam gồm 10 số, ví dụ 0901 234 567.";
   if (!EMAIL.test(form.email.trim())) errors.email = "Email chưa đúng định dạng.";
   if (form.addressDetail.trim().length < 5) errors.addressDetail = "Nhập số nhà, tên đường.";
+  if (!form.province) errors.province = "Chọn tỉnh / thành phố.";
+  if (!form.ward) errors.ward = "Chọn phường / xã.";
   if (!form.serviceAreas.length) errors.serviceAreas = "Chọn ít nhất 1 khu vực.";
   if (!form.animals.length) errors.animals = "Chọn ít nhất 1 loài.";
   if (form.bio.trim().length < 30) errors.bio = "Viết ít nhất 30 ký tự để khách hiểu về bạn.";
@@ -92,10 +96,16 @@ export default function EditProfileDialog({ initial, onSave, onClose }) {
           </FormField>
           <FormField label="Số điện thoại" type="tel" autoComplete="tel" value={form.phone} onChange={set("phone")} error={errors.phone} />
           <FormField label="Email" type="email" autoComplete="email" value={form.email} onChange={set("email")} error={errors.email} hint="Đổi email đăng nhập ở trang Cài đặt." readOnly />
-          <FormField label="Địa chỉ (số nhà, đường, phường)" value={form.addressDetail} onChange={set("addressDetail")} error={errors.addressDetail} className="sm:col-span-2" />
-          <div className="sm:col-span-2">
-            <CheckGroup legend="Khu vực nhận chăm sóc" options={SERVICE_AREAS.map((id) => ({ id, label: id }))} value={form.serviceAreas} onChange={setValue("serviceAreas")} error={errors.serviceAreas} />
-          </div>
+          <FormField label="Số nhà, tên đường" value={form.addressDetail} onChange={set("addressDetail")} error={errors.addressDetail} className="sm:col-span-2" />
+          {/* Đổi tỉnh thì các khu vực đã chọn không còn đúng nên chọn lại từ đầu */}
+          <AddressSelects
+            Control={FormField}
+            province={form.province}
+            ward={form.ward}
+            errors={errors}
+            onChange={(place) => setForm((prev) => ({ ...prev, ...place, serviceAreas: place.province === prev.province ? prev.serviceAreas : [] }))}
+          />
+          <ServiceAreaPicker province={form.province} value={form.serviceAreas} onChange={setValue("serviceAreas")} error={errors.serviceAreas} className="text-sm sm:col-span-2" />
         </fieldset>
 
         <fieldset className="grid gap-3 sm:grid-cols-2">

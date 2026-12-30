@@ -67,7 +67,7 @@ export default function PendingRequests({ requests, decided, onDecide }) {
                       </span>
                       <span className="flex items-center gap-1">
                         <Icon name="pin" className="size-4" />
-                        {item.district}
+                        {item.ward}
                       </span>
                     </p>
                   </div>

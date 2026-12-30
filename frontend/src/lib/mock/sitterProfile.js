@@ -1,5 +1,5 @@
 // DỮ LIỆU MẪU trang Hồ sơ cá nhân của bảo mẫu. Thông tin cá nhân là bịa, không thuộc về người thật nào.
-// Trường khớp SitterProfile của identity-pet-service: bio, certifications, experienceYears, province, district,
+// Trường khớp SitterProfile của identity-pet-service: bio, certifications, experienceYears, province, ward (backend còn là district),
 // addressDetail, facilityPhotoUrls, kycStatus (DRAFT | PENDING | VERIFIED | REJECTED), isAcceptingBookings, rating.
 // Dịch vụ khớp SitterServiceResponse: serviceType (BOARDING | WALKING | GROOMING | DROP_IN), basePrice, durationMinutes, description, isActive.
 import { FACILITY_PHOTOS, SITTER_PHOTOS, unsplash } from "./photos";
@@ -14,10 +14,10 @@ export const MOCK_SITTER_PROFILE = {
   birthday: "1998-04-12",
   gender: "FEMALE",
   phone: "0901 234 567",
-  addressDetail: "Hẻm 42 Trần Quang Diệu, Phường 14",
-  district: "Quận 3",
-  province: "TP. Hồ Chí Minh",
-  serviceAreas: ["Quận 1", "Quận 3", "Quận 10", "Phú Nhuận", "Bình Thạnh"],
+  addressDetail: "Hẻm 42 Trần Quang Diệu",
+  ward: "Phường Nhiêu Lộc",
+  province: "Thành phố Hồ Chí Minh",
+  serviceAreas: ["Phường Sài Gòn", "Phường Nhiêu Lộc", "Phường Xuân Hòa", "Phường Hòa Hưng", "Phường Phú Nhuận", "Phường Bình Thạnh"],
   experienceYears: 4,
   rating: 4.9,
   ratingCount: 38,

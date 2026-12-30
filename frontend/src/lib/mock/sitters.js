@@ -4,7 +4,7 @@
 // photos: ảnh nhà / không gian lưu trú của bảo mẫu (ảnh mẫu từ Unsplash, license Unsplash, để dựng giao diện; thay bằng facility_photo_urls thật)
 export const SITTERS = [
   {
-    id: "lan-anh", photos: ["/sitters/house2.jpg","/sitters/living1.jpg","/sitters/terrace.jpg"], name: "Lan Anh", pet: "dog", color: "bg-peach", province: "TP. Hồ Chí Minh", district: "Quận 3",
+    id: "lan-anh", photos: ["/sitters/house2.jpg","/sitters/living1.jpg","/sitters/terrace.jpg"], name: "Lan Anh", pet: "dog", color: "bg-peach", province: "Thành phố Hồ Chí Minh", ward: "Phường Xuân Hòa",
     experienceYears: 5, rating: 4.9, ratingCount: 128, offDays: [0],
     bio: "Mình nuôi chó mèo từ nhỏ và từng làm phụ tá phòng khám thú y. Nhà có sân riêng, bé nào qua cũng được dạo chơi mỗi ngày.",
     certifications: "Chứng chỉ chăm sóc thú cưng cơ bản",
@@ -18,7 +18,7 @@ export const SITTERS = [
     ],
   },
   {
-    id: "thu-ha", photos: ["/sitters/living2.jpg","/sitters/bedroom.jpg","/sitters/bedroom2.jpg"], name: "Thu Hà", pet: "cat", color: "bg-mint", province: "TP. Hồ Chí Minh", district: "Quận 7",
+    id: "thu-ha", photos: ["/sitters/living2.jpg","/sitters/bedroom.jpg","/sitters/bedroom2.jpg"], name: "Thu Hà", pet: "cat", color: "bg-mint", province: "Thành phố Hồ Chí Minh", ward: "Phường Tân Mỹ",
     experienceYears: 3, rating: 4.8, ratingCount: 76, offDays: [6, 0],
     bio: "Chuyên chăm mèo và thú nhỏ. Nhà yên tĩnh, có phòng riêng cho từng bé nên bé nhát cũng yên tâm.",
     certifications: null,
@@ -30,7 +30,7 @@ export const SITTERS = [
     reviews: [{ owner: "Thu Trang", stars: 5, text: "Bé Mướp nhà mình ăn kiêng, cô làm đúng từng dặn dò." }],
   },
   {
-    id: "minh-tuan", photos: ["/sitters/house1.jpg","/sitters/living3.jpg","/sitters/balcony.jpg"], name: "Minh Tuấn", pet: "dog", color: "bg-lilac", province: "TP. Hồ Chí Minh", district: "Thủ Đức",
+    id: "minh-tuan", photos: ["/sitters/house1.jpg","/sitters/living3.jpg","/sitters/balcony.jpg"], name: "Minh Tuấn", pet: "dog", color: "bg-lilac", province: "Thành phố Hồ Chí Minh", ward: "Phường Thủ Đức",
     experienceYears: 7, rating: 4.7, ratingCount: 203, offDays: [],
     bio: "Huấn luyện viên chó, quen với các bé năng động và giống lớn. Nhận dắt dạo và lưu trú cho bé dưới 30kg.",
     certifications: "Chứng chỉ huấn luyện chó cơ bản",
@@ -44,7 +44,7 @@ export const SITTERS = [
     ],
   },
   {
-    id: "ngoc-mai", photos: ["/sitters/living2.jpg","/sitters/bedroom2.jpg","/sitters/balcony.jpg"], name: "Ngọc Mai", pet: "cat", color: "bg-pink", province: "Hà Nội", district: "Cầu Giấy",
+    id: "ngoc-mai", photos: ["/sitters/living2.jpg","/sitters/bedroom2.jpg","/sitters/balcony.jpg"], name: "Ngọc Mai", pet: "cat", color: "bg-pink", province: "Thành phố Hà Nội", ward: "Phường Cầu Giấy",
     experienceYears: 2, rating: 4.6, ratingCount: 41, offDays: [0],
     bio: "Nhận ghé nhà cho mèo ăn, dọn vệ sinh và chơi với bé khi bạn đi công tác. Cập nhật ảnh mỗi lần ghé.",
     certifications: null,
@@ -55,7 +55,7 @@ export const SITTERS = [
     reviews: [{ owner: "Hải Yến", stars: 5, text: "Mai ghé đều đặn, gửi ảnh rất chi tiết." }],
   },
   {
-    id: "duc-minh", photos: ["/sitters/living3.jpg","/sitters/bedroom.jpg","/sitters/house3.jpg"], name: "Đức Minh", pet: "dog", color: "bg-peach", province: "Hà Nội", district: "Đống Đa",
+    id: "duc-minh", photos: ["/sitters/living3.jpg","/sitters/bedroom.jpg","/sitters/house3.jpg"], name: "Đức Minh", pet: "dog", color: "bg-peach", province: "Thành phố Hà Nội", ward: "Phường Đống Đa",
     experienceYears: 4, rating: 4.9, ratingCount: 95, offDays: [6],
     bio: "Có phòng tắm riêng cho thú cưng, tắm sấy nhẹ nhàng, cắt móng và vệ sinh tai cẩn thận. Có nhận lưu trú vài đêm.",
     certifications: "Chứng chỉ chải chuốt thú cưng",
@@ -66,7 +66,7 @@ export const SITTERS = [
     reviews: [{ owner: "Phương Thảo", stars: 5, text: "Bé Poodle thơm phức, cắt tỉa rất gọn." }],
   },
   {
-    id: "bich-van", photos: ["/sitters/balcony.jpg","/sitters/terrace.jpg","/sitters/living1.jpg"], name: "Bích Vân", pet: "cat", color: "bg-mint", province: "Đà Nẵng", district: "Hải Châu",
+    id: "bich-van", photos: ["/sitters/balcony.jpg","/sitters/terrace.jpg","/sitters/living1.jpg"], name: "Bích Vân", pet: "cat", color: "bg-mint", province: "Thành phố Đà Nẵng", ward: "Phường Hải Châu",
     experienceYears: 6, rating: 4.8, ratingCount: 112, offDays: [],
     bio: "Nhà có sân thượng nhiều nắng. Nhận chó mèo và thú nhỏ lưu trú dài ngày, có giá ưu đãi từ 7 đêm.",
     certifications: null,

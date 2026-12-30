@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 
-export default function Field({ label, name, hint, error, suffix, className = "", ...props }) {
+export default function Field({ label, name, hint, error, suffix, as: Tag = "input", className = "", children, ...props }) {
   // Next giữ trang vừa rời ở dạng ẩn, nên id phải riêng cho từng trang
   const id = useId();
   const noteId = `${id}-note`;
@@ -13,14 +13,16 @@ export default function Field({ label, name, hint, error, suffix, className = ""
         {label}
       </label>
       <div className="relative">
-        <input
+        <Tag
           id={id}
           name={name}
           aria-invalid={Boolean(error)}
           aria-describedby={error || hint ? noteId : undefined}
-          className={`h-12 w-full rounded-2xl border-2 bg-white px-4 outline-none transition-colors focus:border-cocoa read-only:bg-cream disabled:bg-cream ${error ? "border-alert" : "border-cocoa/20"} ${suffix ? "pr-20" : ""}`}
+          className={`h-12 w-full rounded-2xl border-2 bg-white px-4 outline-none transition-colors focus:border-cocoa disabled:bg-cream ${Tag === "select" ? "cursor-pointer disabled:cursor-not-allowed" : "read-only:bg-cream"} ${error ? "border-alert" : "border-cocoa/20"} ${suffix ? "pr-20" : ""}`}
           {...props}
-        />
+        >
+          {children}
+        </Tag>
         {suffix}
       </div>
       {(error || hint) && (

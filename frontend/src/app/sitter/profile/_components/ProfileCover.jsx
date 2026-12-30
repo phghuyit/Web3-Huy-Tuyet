@@ -1,6 +1,7 @@
 import Icon from "@/components/ui/Icon";
 import Photo, { initials } from "@/components/ui/Photo";
 import { btn } from "../../_components/overview/shared";
+import { placeText } from "@/lib/address";
 
 // Đầu hồ sơ: ảnh bìa, ảnh đại diện, tên, khu vực, điểm đánh giá, kinh nghiệm, huy hiệu xác minh
 export default function ProfileCover({ name, profile, verified, onEdit }) {
@@ -30,7 +31,7 @@ export default function ProfileCover({ name, profile, verified, onEdit }) {
         <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5 text-sm font-bold text-cocoa/85">
           <li className="flex items-center gap-1.5">
             <Icon name="pin" className="size-4 text-grape" />
-            {profile.district}, {profile.province}
+            {placeText(profile.ward, profile.province)}
           </li>
           <li className="flex items-center gap-1.5">
             <Icon name="star" filled className="size-4 text-[#f5a300]" />

@@ -2,6 +2,7 @@ import Icon from "@/components/ui/Icon";
 import { ANIMAL_LABELS, btn } from "../../_components/overview/shared";
 import { SectionTitle, SURFACE } from "../../_components/ui";
 import { ANIMAL_OPTIONS, fmtBirthday, GENDERS } from "./profileShared";
+import { placeText } from "@/lib/address";
 
 function Row({ label, children }) {
   return (
@@ -34,7 +35,7 @@ export function PersonalInfo({ name, email, profile, onEdit }) {
         <Row label="Giới tính">{GENDERS[profile.gender] ?? "Chưa cập nhật"}</Row>
         <Row label="Số điện thoại">{profile.phone || "Chưa cập nhật"}</Row>
         <Row label="Email">{email}</Row>
-        <Row label="Địa chỉ">{profile.addressDetail}, {profile.district}, {profile.province}</Row>
+        <Row label="Địa chỉ">{placeText(profile.addressDetail, profile.ward, profile.province)}</Row>
         <div className="sm:col-span-2">
           <Row label="Khu vực nhận chăm sóc">{profile.serviceAreas.join(" · ")}</Row>
         </div>
