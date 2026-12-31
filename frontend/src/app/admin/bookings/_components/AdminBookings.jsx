@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { useAdmin } from "@/lib/admin";
+import { settlementOf, useAdmin } from "@/lib/admin";
 import { CareLogs, ServiceLines, Timeline } from "../../_components/BookingParts";
 import { LOCKED_REASON, statusOptions } from "../../_components/bookingStatus";
 import { byTime, dateTime, matches, money, useNow } from "../../_components/format";
-import { BOOKING_STATUS, CANCELLED_BY, PAYOUT_STATUS, REFUND_STATUS } from "../../_components/labels";
+import { BOOKING_STATUS, CANCELLED_BY, PAYOUT_STATUS, REFUND_STATUS, SETTLEMENT } from "../../_components/labels";
 import { Button, Card, ConfirmDialog, Dialog, Empty, Facts, Field, PageHeader, SearchBox, Status, Table, Tabs, TextButton } from "../../_components/ui";
 
 const GROUPS = [
@@ -32,13 +32,20 @@ function StatusDialog({ booking, options, payment, onClose }) {
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
   const fee = Math.round((payment?.amount ?? 0) * 0.1);
-  const submit = () => {
+  const [busy, setBusy] = useState(false);
+  const submit = async () => {
     if (!reason.trim()) return setError("Hãy nhập lý do đổi trạng thái.");
-    changeBookingStatus(booking.id, status, reason.trim());
-    onClose();
+    setBusy(true);
+    try {
+      await changeBookingStatus(booking.id, status, reason.trim(), payment);
+      onClose();
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
   };
   return (
-    <Dialog title={`Sửa trạng thái đơn ${booking.bookingCode}`} onClose={onClose} footer={<><Button onClick={onClose}>Quay lại</Button><Button kind="primary" onClick={submit}>Lưu trạng thái</Button></>}>
+    <Dialog title={`Sửa trạng thái đơn ${booking.bookingCode}`} onClose={onClose} footer={<><Button onClick={onClose}>Quay lại</Button><Button kind="primary" disabled={busy} onClick={submit}>{busy ? "Đang lưu..." : "Lưu trạng thái"}</Button></>}>
       <div className="space-y-4">
         <p className="flex items-center gap-2"><span className="text-admin-mute">Hiện tại</span><Status map={BOOKING_STATUS} value={booking.status} /></p>
         <Field as="select" label="Trạng thái mới" value={status} onChange={(e) => setStatus(e.target.value)}>
@@ -46,7 +53,6 @@ function StatusDialog({ booking, options, payment, onClose }) {
         </Field>
         <p className="rounded-lg bg-[#e1ebfb] px-3.5 py-3 text-[#23509c]">
           {status === "COMPLETED" ? `Bảo mẫu nhận ${money(payment.amount - fee)}, phí sàn ${money(fee)}. Tiền được giữ 3 ngày trước khi chi trả.` : EFFECT[status]}
-          {booking.status === "COMPLETED" && " Khoản tiền đang giữ cho bảo mẫu sẽ được gỡ và tính lại khi đơn hoàn thành."}
         </p>
         <Field as="textarea" rows={3} label="Lý do" placeholder="Ví dụ: ứng dụng của bảo mẫu bị lỗi, không bấm hoàn thành được" value={reason} error={error} onChange={(e) => { setReason(e.target.value); setError(""); }} />
       </div>
@@ -54,7 +60,7 @@ function StatusDialog({ booking, options, payment, onClose }) {
   );
 }
 
-function Detail({ booking, options, onClose, onCancel, onEdit }) {
+function Detail({ booking, options, onClose, onCancel, onEdit, onSettle }) {
   const { payments, refunds } = useAdmin();
   const payment = payments.find((p) => p.bookingId === booking.id && p.status === "SUCCESS");
   const bookingRefunds = refunds.filter((r) => r.bookingId === booking.id); // có thể có thêm phiếu của giao dịch trả trùng
@@ -67,6 +73,7 @@ function Detail({ booking, options, onClose, onCancel, onEdit }) {
         <>
           {options.length === 0 && LOCKED_REASON[booking.status] && <p className="mr-auto self-center text-[13px] text-admin-mute">{LOCKED_REASON[booking.status]}</p>}
           {CANCELLABLE.includes(booking.status) && <Button kind="danger" onClick={onCancel}>Hủy đơn</Button>}
+          {payment && !payment.settlementType && settlementOf(booking) && <Button kind="primary" onClick={onSettle}>{booking.status === "COMPLETED" ? "Quyết toán" : "Tạo phiếu hoàn tiền"}</Button>}
           {options.length > 0 && <Button kind="primary" icon="edit" onClick={onEdit}>Sửa trạng thái</Button>}
         </>
       }
@@ -100,11 +107,11 @@ function Detail({ booking, options, onClose, onCancel, onEdit }) {
 }
 
 export default function AdminBookings() {
-  const { bookings, payments, cancelBooking, queries, setQuery } = useAdmin();
+  const { bookings, payments, cancelBooking, settlePayment, queries, setQuery } = useAdmin();
   const query = queries.bookings ?? "";
   const [tab, setTab] = useState("ALL");
   const now = useNow();
-  const [view, setView] = useState(null); // { id, mode: "detail" | "cancel" | "status", back: đóng thì quay về chi tiết }
+  const [view, setView] = useState(null); // { id, mode: "detail" | "cancel" | "status" | "settle", back: đóng thì quay về chi tiết }
 
   const group = GROUPS.find((g) => g.id === tab);
   const rows = bookings.filter((b) => group.has.includes(b.status) && matches(query, b.bookingCode, b.customerName, b.sitterName, b.customerPhone)).sort(byTime("createdAt", -1));
@@ -139,7 +146,7 @@ export default function AdminBookings() {
           ]}
         />
       </Card>
-      {view?.mode === "detail" && <Detail booking={booking} options={statusOptions(booking, payments, now)} onClose={() => setView(null)} onCancel={() => setView({ ...view, mode: "cancel", back: true })} onEdit={() => setView({ ...view, mode: "status", back: true })} />}
+      {view?.mode === "detail" && <Detail booking={booking} options={statusOptions(booking, payments, now)} onClose={() => setView(null)} onCancel={() => setView({ ...view, mode: "cancel", back: true })} onEdit={() => setView({ ...view, mode: "status", back: true })} onSettle={() => setView({ ...view, mode: "settle", back: true })} />}
       {view?.mode === "status" && <StatusDialog booking={booking} options={statusOptions(booking, payments, now)} payment={paid} onClose={closeAction} />}
       {view?.mode === "cancel" && (
         <ConfirmDialog
@@ -148,9 +155,14 @@ export default function AdminBookings() {
           kind="danger"
           field={{ label: "Lý do hủy", placeholder: "Khách và bảo mẫu sẽ đọc được lý do này", required: "Hãy nhập lý do hủy đơn." }}
           onClose={closeAction}
-          onConfirm={(reason) => cancelBooking(booking.id, reason)}
+          onConfirm={(reason) => cancelBooking(booking.id, reason, paid)}
         >
           {paid ? <>Khách đã thanh toán. Hệ thống sẽ tạo phiếu hoàn 100%, tức <strong className="font-semibold">{money(paid.amount)}</strong>, và không chi trả cho bảo mẫu.</> : "Khách chưa thanh toán nên không phát sinh hoàn tiền."} Đơn đã hủy không mở lại được.
+        </ConfirmDialog>
+      )}
+      {view?.mode === "settle" && (
+        <ConfirmDialog title={`Quyết toán đơn ${booking.bookingCode}`} action="Quyết toán" onClose={closeAction} onConfirm={() => settlePayment(paid.id, settlementOf(booking))}>
+          {SETTLEMENT[settlementOf(booking)]}. {booking.status === "COMPLETED" ? "Phí sàn 10%, phần còn lại của bảo mẫu được giữ 3 ngày trước khi chi trả." : <>Hệ thống tạo phiếu hoàn <strong className="font-semibold">{money(paid.amount)}</strong> cho khách và không chi trả cho bảo mẫu.</>}
         </ConfirmDialog>
       )}
     </>

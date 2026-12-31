@@ -23,7 +23,7 @@ function Editor({ kind, item, list, onSave, onClose }) {
     try {
       await onSave({
         ...form,
-        id: kind === "animal" ? item.id : (item.id ?? crypto.randomUUID()),
+        id: item.id,
         name,
         slug,
         displayOrder: Number(form.displayOrder) || 0,

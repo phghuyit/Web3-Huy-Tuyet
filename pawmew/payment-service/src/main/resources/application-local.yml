@@ -2,6 +2,20 @@ server:
   port: 8083
 
 spring:
+  # Khóa VNPay để trong file .env của payment-service (đã có trong .gitignore), xem mục vnpay bên dưới
+  config:
+    import:
+      - "optional:file:./.env[.properties]"
+      - "optional:file:./payment-service/.env[.properties]"
+      - "optional:file:./pawmew/payment-service/.env[.properties]"
+  # IPN giữ transaction trong lúc gọi booking-service nên không được chờ lâu
+  cloud:
+    openfeign:
+      client:
+        config:
+          default:
+            connect-timeout: 2000
+            read-timeout: 5000
   datasource:
     url: jdbc:postgresql://localhost:5432/pawmew_payment_db
     username: pawmew
@@ -25,6 +39,13 @@ spring:
 # Phải trùng với jwt.signer-key của identity-pet-service
 jwt:
   signer-key: "CFmObQDyFQdN49LbyzXXCsw4op9dIqFTQVlQPWweVujfrDQ8GHdmi9hKLSBXlZRh"
+
+# Điền VNPAY_TMN_CODE và VNPAY_HASH_SECRET trong .env hoặc biến môi trường. KHÔNG ghi khóa thật vào file này.
+vnpay:
+  url: ${VNPAY_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
+  tmn-code: ${VNPAY_TMN_CODE:}
+  hash-secret: ${VNPAY_HASH_SECRET:}
+  return-url: ${VNPAY_RETURN_URL:http://localhost:3000/payment/result}
 
 eureka:
   client:

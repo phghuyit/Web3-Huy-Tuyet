@@ -104,3 +104,62 @@ export async function updateAnimalCategory(id, data) {
 export async function deleteAnimalCategory(id) {
   return apiClient.delete(`/api/identity/animal-categories/${encodeURIComponent(id)}`);
 }
+
+const asList = (list) => (Array.isArray(list) ? list : []);
+const id = encodeURIComponent;
+
+const normalizeSitter = (raw) => ({ ...raw, kycReviewedBy: raw.kycReviewedById ?? null });
+
+export async function getAdminSitters() {
+  return asList(await apiClient.get("/api/identity/admin/sitters")).map(normalizeSitter);
+}
+export const approveSitter = (sitterId) => apiClient.patch(`/api/identity/admin/sitters/${id(sitterId)}/approve`);
+export const rejectSitter = (sitterId, reason) => apiClient.patch(`/api/identity/admin/sitters/${id(sitterId)}/reject`, { reason });
+
+export async function getAdminBookings() {
+  return asList(await apiClient.get("/api/bookings/admin")).map((raw) => ({ ...raw, details: asList(raw.details) }));
+}
+export const updateBookingStatus = (bookingId, status, reason) => apiClient.patch(`/api/bookings/admin/${id(bookingId)}/status`, { status, reason });
+export const cancelBooking = (bookingId, reason) => apiClient.patch(`/api/bookings/admin/${id(bookingId)}/cancel`, { reason });
+export const getCareLogs = async (bookingId) => asList(await apiClient.get(`/api/bookings/${id(bookingId)}/care-logs`));
+
+export const getAdminPayments = async () => asList(await apiClient.get("/api/payment/admin/payments"));
+export const settlePayment = (paymentId, settlementType) => apiClient.patch(`/api/payment/admin/payments/${id(paymentId)}/settle`, { settlementType });
+export const markPayoutsPaid = (paymentIds, transferRef) => apiClient.patch("/api/payment/admin/payouts/mark-paid", { paymentIds, transferRef });
+export const resolveDispute = (paymentId, winner, note) => apiClient.patch(`/api/payment/admin/disputes/${id(paymentId)}/resolve`, { winner, note });
+
+export const getAdminRefunds = async () => asList(await apiClient.get("/api/payment/admin/refunds"));
+export const completeRefund = (refundId, { transferRef, method }) => apiClient.patch(`/api/payment/admin/refunds/${id(refundId)}/complete`, { transferRef, method });
+export const failRefund = (refundId, failureReason) => apiClient.patch(`/api/payment/admin/refunds/${id(refundId)}/fail`, { failureReason });
+export const reopenRefund = (refundId, refundBankInfo) => apiClient.patch(`/api/payment/admin/refunds/${id(refundId)}/reopen`, { refundBankInfo });
+
+export const getAdminNews = async () => asList(await apiClient.get("/api/identity/news/all"));
+// Danh sách không kèm nội dung bài, mở ra sửa mới tải
+export const getNewsDetail = (newsId) => apiClient.get(`/api/identity/news/id/${id(newsId)}`);
+export function saveNews(data) {
+  const payload = {
+    newsCategoryId: data.newsCategoryId,
+    animalCategoryId: data.animalCategoryId || "", // chuỗi rỗng: gỡ loài khỏi bài, null thì backend giữ nguyên
+    title: data.title,
+    slug: data.slug,
+    summary: data.summary?.trim() ?? "",
+    thumbnailUrl: data.thumbnailUrl?.trim() ?? "",
+    status: data.status,
+    isFeatured: Boolean(data.isFeatured),
+    contentHtml: data.contentHtml ?? "",
+  };
+  return data.id ? apiClient.put(`/api/identity/news/${id(data.id)}`, payload) : apiClient.post("/api/identity/news", payload);
+}
+export const deleteNews = (newsId) => apiClient.delete(`/api/identity/news/${id(newsId)}`);
+
+export const getNewsCategories = async () => asList(await apiClient.get("/api/identity/news-categories/all"));
+export function saveNewsCategory({ id: categoryId, name, slug, description, displayOrder, isActive }) {
+  const payload = { name, slug, description: description?.trim() ?? "", displayOrder, isActive };
+  return categoryId ? apiClient.put(`/api/identity/news-categories/${id(categoryId)}`, payload) : apiClient.post("/api/identity/news-categories", payload);
+}
+
+// ---------- Thông báo ----------
+// { unreadCount, items: 50 thông báo mới nhất }; trạng thái đã đọc riêng cho từng admin
+export const getInbox = () => apiClient.get("/api/notification/admin/inbox");
+export const markNotificationRead = (notificationId) => apiClient.patch(`/api/notification/admin/${id(notificationId)}/read`);
+export const markAllNotificationsRead = () => apiClient.patch("/api/notification/admin/read-all");

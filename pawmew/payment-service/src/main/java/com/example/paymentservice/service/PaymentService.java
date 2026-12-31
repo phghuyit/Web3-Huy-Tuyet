@@ -1,23 +1,32 @@
 package com.example.paymentservice.service;
 
+import com.example.paymentservice.client.BookingClient;
+import com.example.paymentservice.client.ServiceTokenProvider;
+import com.example.paymentservice.dto.client.BookingClientResponse;
 import com.example.paymentservice.dto.request.DisputeCreateRequest;
 import com.example.paymentservice.dto.request.DisputeResolveRequest;
 import com.example.paymentservice.dto.request.PaymentCreateRequest;
 import com.example.paymentservice.dto.request.PayoutMarkPaidRequest;
+import com.example.paymentservice.dto.response.ApiResponse;
 import com.example.paymentservice.dto.response.PaymentTransactionResponse;
 import com.example.paymentservice.dto.response.SitterEarningsResponse;
+import com.example.paymentservice.dto.response.VnpayIpnResponse;
+import com.example.paymentservice.dto.response.VnpayReturnResponse;
 import com.example.paymentservice.entity.PaymentTransactions;
 import com.example.paymentservice.entity.Refunds;
 import com.example.paymentservice.enums.*;
 import com.example.paymentservice.exception.AppException;
 import com.example.paymentservice.exception.ErrorCode;
 import com.example.paymentservice.mapper.PaymentMapper;
+import com.example.paymentservice.notification.AdminNotifier;
 import com.example.paymentservice.repository.PaymentTransactionRepository;
 import com.example.paymentservice.repository.RefundRepository;
+import feign.FeignException;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
@@ -34,28 +43,50 @@ public class PaymentService {
 
     static final double PLATFORM_FEE_RATE = 0.10;
     static final long HOLDING_DAYS = 3L;
+    static final long LINK_MINUTES = 15L;
+    static final String BOOKING_AWAITING_PAYMENT = "AWAITING_PAYMENT";
 
     PaymentTransactionRepository paymentTransactionRepository;
     RefundRepository refundRepository;
     PaymentMapper paymentMapper;
     VnpayService vnpayService;
+    BookingClient bookingClient;
+    ServiceTokenProvider serviceTokenProvider;
+    AdminNotifier adminNotifier;
 
-    @Transactional
-    public PaymentTransactionResponse createVnpayPayment(String payerId, PaymentCreateRequest request) {
-        if (paymentTransactionRepository.existsByBookingIdAndStatus(request.bookingId(), PaymentStatus.SUCCESS)) {
+    // Không giữ kết nối DB trong lúc gọi sang booking-service; mỗi lệnh repository tự mở transaction
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public PaymentTransactionResponse createVnpayPayment(
+            String payerId, String authorization, String ipAddress, PaymentCreateRequest request
+    ) {
+        vnpayService.requireConfigured();
+        BookingClientResponse booking = fetchBooking(authorization, request.bookingId());
+        if (!payerId.equals(booking.customerId())) {
+            throw new AppException(ErrorCode.UNAUTHORIZED);
+        }
+        if (paymentTransactionRepository.existsByBookingIdAndStatus(booking.id(), PaymentStatus.SUCCESS)) {
             throw new AppException(ErrorCode.PAYMENT_ALREADY_PAID);
         }
+        Instant now = Instant.now();
+        Instant bookingExpiry = booking.paymentExpiresAt();
+        if (!BOOKING_AWAITING_PAYMENT.equals(booking.status())
+                || (bookingExpiry != null && !bookingExpiry.isAfter(now))) {
+            throw new AppException(ErrorCode.PAYMENT_BOOKING_NOT_PAYABLE);
+        }
+
+        // Link không được sống lâu hơn thời hạn giữ chỗ của đơn
+        Instant expiresAt = now.plus(LINK_MINUTES, ChronoUnit.MINUTES);
+        if (bookingExpiry != null && bookingExpiry.isBefore(expiresAt)) {
+            expiresAt = bookingExpiry;
+        }
         String txnRef = "PM" + UUID.randomUUID().toString().replace("-", "").substring(0, 16).toUpperCase();
-        Instant expiresAt = request.linkExpiresAt() != null
-                ? request.linkExpiresAt()
-                : Instant.now().plus(15, ChronoUnit.MINUTES);
 
         PaymentTransactions tx = PaymentTransactions.builder()
-                .bookingId(request.bookingId())
-                .bookingCode(request.bookingCode())
+                .bookingId(booking.id())
+                .bookingCode(booking.bookingCode())
                 .payerId(payerId)
-                .sitterId(request.sitterId())
-                .amount(request.amount())
+                .sitterId(booking.sitterId())
+                .amount(booking.totalAmount())
                 .paymentMethod(PaymentMethod.VNPAY)
                 .vnpTxnRef(txnRef)
                 .status(PaymentStatus.PENDING)
@@ -65,46 +96,70 @@ public class PaymentService {
 
         PaymentTransactions saved = paymentTransactionRepository.saveAndFlush(tx);
         PaymentTransactionResponse response = paymentMapper.toResponse(saved);
-        response.setPaymentUrl(vnpayService.buildPaymentUrl(txnRef, request.amount()));
+        response.setPaymentUrl(vnpayService.buildPaymentUrl(
+                txnRef, saved.getBookingCode(), saved.getAmount(), ipAddress, now, expiresAt));
         return response;
     }
 
+    // Nơi duy nhất được đổi trạng thái giao dịch theo kết quả VNPay
     @Transactional
-    public PaymentTransactionResponse handleVnpayCallback(Map<String, String> params) {
+    public VnpayIpnResponse handleVnpayIpn(Map<String, String> params) {
         if (!vnpayService.verifySignature(params)) {
-            throw new AppException(ErrorCode.PAYMENT_SIGNATURE_INVALID);
+            return VnpayIpnResponse.INVALID_SIGNATURE;
         }
         String txnRef = params.get("vnp_TxnRef");
-        if (txnRef == null || txnRef.isBlank()) {
-            throw new AppException(ErrorCode.INVALID_INPUT);
+        String bookingId = paymentTransactionRepository.findBookingIdByVnpTxnRef(txnRef).orElse(null);
+        if (bookingId == null) {
+            return VnpayIpnResponse.ORDER_NOT_FOUND;
         }
-        PaymentTransactions tx = paymentTransactionRepository.findByVnpTxnRef(txnRef)
+        // Khóa mọi giao dịch của đơn để hai IPN đến cùng lúc không cùng được ghi SUCCESS
+        List<PaymentTransactions> bookingPayments = paymentTransactionRepository.lockByBookingId(bookingId);
+        PaymentTransactions tx = bookingPayments.stream()
+                .filter(p -> p.getVnpTxnRef().equals(txnRef))
+                .findFirst()
                 .orElseThrow(() -> new AppException(ErrorCode.PAYMENT_NOT_FOUND));
 
-        String rawAmount = params.get("vnp_Amount");
-        if (rawAmount != null && !rawAmount.isBlank()) {
-            long callbackAmount = Long.parseLong(rawAmount) / 100;
-            if (callbackAmount != tx.getAmount()) {
-                throw new AppException(ErrorCode.PAYMENT_AMOUNT_MISMATCH);
-            }
+        if (!String.valueOf(tx.getAmount() * 100).equals(params.get("vnp_Amount"))) {
+            return VnpayIpnResponse.INVALID_AMOUNT;
         }
-        if (tx.getStatus() == PaymentStatus.SUCCESS) {
-            throw new AppException(ErrorCode.PAYMENT_DUPLICATE);
+        if (tx.getStatus() != PaymentStatus.PENDING) {
+            return VnpayIpnResponse.ALREADY_CONFIRMED;
         }
 
         String responseCode = params.get("vnp_ResponseCode");
-        tx.setVnpTransactionNo(params.get("vnp_TransactionNo"));
+        String transactionNo = params.get("vnp_TransactionNo");
+        // Khách hủy thì VNPay gửi "0"; cột này là unique nên không lưu
+        tx.setVnpTransactionNo("0".equals(transactionNo) ? null : transactionNo);
         tx.setVnpResponseCode(responseCode);
         tx.setVnpBankCode(params.get("vnp_BankCode"));
         tx.setRawIpn(params.toString());
 
-        if ("00".equals(responseCode)) {
-            tx.setStatus(PaymentStatus.SUCCESS);
+        if ("00".equals(responseCode) && "00".equals(params.get("vnp_TransactionStatus"))) {
+            boolean alreadyPaid = bookingPayments.stream().anyMatch(p -> p.getStatus() == PaymentStatus.SUCCESS);
             tx.setPaidAt(Instant.now());
+            if (alreadyPaid) {
+                markForRefund(tx, PaymentStatus.DUPLICATE, RefundReason.DUPLICATE_PAYMENT);
+            } else if (confirmBooking(bookingId)) {
+                tx.setStatus(PaymentStatus.SUCCESS);
+            } else {
+                markForRefund(tx, PaymentStatus.ORPHANED, RefundReason.ORPHANED_PAYMENT);
+            }
         } else {
             tx.setStatus(PaymentStatus.FAILED);
         }
-        return paymentMapper.toResponse(paymentTransactionRepository.saveAndFlush(tx));
+        paymentTransactionRepository.saveAndFlush(tx);
+        return VnpayIpnResponse.SUCCESS;
+    }
+
+    // Trình duyệt quay về: chỉ đọc kết quả để hiển thị, không đổi dữ liệu
+    public VnpayReturnResponse getVnpayReturn(Map<String, String> params) {
+        if (!vnpayService.verifySignature(params)) {
+            throw new AppException(ErrorCode.PAYMENT_SIGNATURE_INVALID);
+        }
+        PaymentTransactions tx = paymentTransactionRepository.findByVnpTxnRef(params.get("vnp_TxnRef"))
+                .orElseThrow(() -> new AppException(ErrorCode.PAYMENT_NOT_FOUND));
+        return new VnpayReturnResponse(
+                tx.getBookingId(), tx.getBookingCode(), tx.getAmount(), tx.getStatus(), params.get("vnp_ResponseCode"));
     }
 
     public List<PaymentTransactionResponse> getMyPayments(String payerId) {
@@ -168,6 +223,13 @@ public class PaymentService {
         tx.setPayoutStatus(PayoutStatus.DISPUTED);
         tx.setDisputeReason(request.reason().trim());
         tx.setDisputedAt(now);
+        adminNotifier.send(
+                "dispute:" + tx.getId() + ":" + now.toEpochMilli(),
+                "DISPUTE_OPENED",
+                "Khách vừa khiếu nại",
+                "Đơn " + tx.getBookingCode() + " bị khiếu nại. Tiền của bảo mẫu đang được giữ lại.",
+                "PAYMENT",
+                tx.getId());
         return paymentMapper.toResponse(paymentTransactionRepository.saveAndFlush(tx));
     }
 
@@ -269,6 +331,45 @@ public class PaymentService {
             throw new AppException(ErrorCode.INVALID_INPUT);
         }
         return paymentMapper.toResponse(paymentTransactionRepository.saveAndFlush(tx));
+    }
+
+    private BookingClientResponse fetchBooking(String authorization, String bookingId) {
+        try {
+            ApiResponse<BookingClientResponse> response = bookingClient.getBookingById(authorization, bookingId);
+            if (response == null || response.getResult() == null) {
+                throw new AppException(ErrorCode.PAYMENT_BOOKING_NOT_FOUND);
+            }
+            return response.getResult();
+        } catch (FeignException.NotFound ex) {
+            throw new AppException(ErrorCode.PAYMENT_BOOKING_NOT_FOUND, ex);
+        } catch (FeignException ex) {
+            throw new AppException(ErrorCode.BOOKING_SERVICE_UNAVAILABLE, ex);
+        }
+    }
+
+    // false: đơn đã hủy, hết hạn hoặc không còn, phải hoàn tiền.
+    // Lỗi kết nối thì ném ra để hủy transaction; IPN trả mã 99 và VNPay sẽ gọi lại.
+    private boolean confirmBooking(String bookingId) {
+        try {
+            bookingClient.confirmBooking(serviceTokenProvider.bearerToken(), bookingId);
+            return true;
+        } catch (FeignException.Conflict | FeignException.NotFound ex) {
+            return false;
+        }
+    }
+
+    private void markForRefund(PaymentTransactions tx, PaymentStatus status, RefundReason reason) {
+        tx.setStatus(status);
+        tx.setRefundAmount(tx.getAmount());
+        createRefundIfMissing(tx, tx.getAmount(), reason);
+        String cause = reason == RefundReason.DUPLICATE_PAYMENT ? "khách thanh toán trùng" : "tiền về khi đơn không còn hiệu lực";
+        adminNotifier.send(
+                "refund:" + tx.getId(),
+                "REFUND_NEEDED",
+                "Cần hoàn tiền cho khách",
+                "Đơn " + tx.getBookingCode() + ": " + cause + ".",
+                "PAYMENT",
+                tx.getId());
     }
 
     private void createRefundIfMissing(PaymentTransactions tx, Long amount, RefundReason reason) {

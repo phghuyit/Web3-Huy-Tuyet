@@ -22,6 +22,7 @@ import com.example.bookingservice.model.BookingDetail;
 import com.example.bookingservice.model.BookingPet;
 import com.example.bookingservice.model.SitterSchedule;
 import com.example.bookingservice.model.bookingSlot.BookingSlot;
+import com.example.bookingservice.notification.AdminNotifier;
 import com.example.bookingservice.repository.BookingRepository;
 import com.example.bookingservice.repository.BookingSlotRepository;
 import com.example.bookingservice.repository.SitterScheduleRepository;
@@ -55,6 +56,7 @@ public class BookingService {
     UserClient userClient;
     PetClient petClient;
     SitterClient sitterClient;
+    AdminNotifier adminNotifier;
 
     public BookingResponse getBookingById(String id) {
         Booking booking = bookingRepository.findById(id)
@@ -344,6 +346,12 @@ public class BookingService {
             booking.setCancelReason(reason);
         }
         bookingRepository.save(booking);
+        // CONFIRMED nghĩa là khách đã trả tiền; admin tự hủy thì đã biết nên không báo
+        if (status == BookingStatus.CONFIRMED && cancelBy != CancelBy.ADMIN) {
+            notifyAdmins(booking, "BOOKING_CANCELLED_PAID", "Đơn đã thanh toán bị hủy", now,
+                    (cancelBy == CancelBy.CUSTOMER ? "Khách" : "Bảo mẫu") + " vừa hủy đơn " + booking.getBookingCode()
+                            + ". Hãy tạo phiếu hoàn tiền cho khách.");
+        }
         return bookingMapper.toBookingResponse(booking);
     }
 
@@ -352,7 +360,10 @@ public class BookingService {
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new AppException(ErrorCode.BOOKING_NOT_FOUND));
 
-        if (booking.getStatus() == BookingStatus.CONFIRMED) {
+        // VNPay có thể gửi lại kết quả nên đơn đã xác nhận rồi vẫn trả về thành công
+        if (booking.getStatus() == BookingStatus.CONFIRMED
+                || booking.getStatus() == BookingStatus.IN_PROGRESS
+                || booking.getStatus() == BookingStatus.COMPLETED) {
             return bookingMapper.toBookingResponse(booking);
         }
         if (booking.getStatus() != BookingStatus.AWAITING_PAYMENT) {
@@ -406,6 +417,8 @@ public class BookingService {
         booking.setStatus(BookingStatus.COMPLETED);
         booking.setSitterCompletedAt(Instant.now());
         bookingRepository.save(booking);
+        notifyAdmins(booking, "BOOKING_COMPLETED", "Đơn chờ quyết toán", booking.getSitterCompletedAt(),
+                "Bảo mẫu đã hoàn thành đơn " + booking.getBookingCode() + ". Hãy quyết toán tiền cho bảo mẫu.");
         return bookingMapper.toBookingResponse(booking);
     }
 
@@ -485,6 +498,11 @@ public class BookingService {
         booking.setStatus(targetStatus);
         bookingRepository.save(booking);
         return bookingMapper.toBookingResponse(booking);
+    }
+
+    private void notifyAdmins(Booking booking, String type, String title, Instant at, String content) {
+        adminNotifier.send("booking:" + booking.getId() + ":" + type + ":" + at.toEpochMilli(),
+                type, title, content, "BOOKING", booking.getId());
     }
 
     private void ensureConfirmedTimestamps(Booking booking, Instant now, Instant start) {

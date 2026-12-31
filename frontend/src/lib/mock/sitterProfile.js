@@ -51,11 +51,3 @@ export const MOCK_FACILITY_PHOTOS = [
   { id: "f5", label: "Sân ngoài trời", url: FACILITY_PHOTOS.garden, status: "APPROVED" },
   { id: "f6", label: "Góc nhà cho chó", url: FACILITY_PHOTOS.corner, status: "REJECTED", note: "Ảnh hơi tối, chụp lại giúp mình nhé." },
 ].map((photo) => ({ ...photo, thumb: unsplash(photo.url, 480, 360), full: unsplash(photo.url, 1400, 1000) }));
-
-// Dịch vụ & giá (4 loại dịch vụ backend đang hỗ trợ)
-export const MOCK_SITTER_SERVICES = [
-  { id: "s1", serviceType: "BOARDING", description: "Bé ở lại nhà bạn qua đêm, có phòng riêng và sân chơi.", basePrice: 320000, unit: "đêm", durationMinutes: 1440, isActive: true },
-  { id: "s2", serviceType: "WALKING", description: "Dắt bé đi dạo quanh công viên, báo lại quãng đường sau mỗi lượt.", basePrice: 90000, unit: "lượt 45 phút", durationMinutes: 45, isActive: true },
-  { id: "s3", serviceType: "DROP_IN", description: "Ghé nhà khách cho ăn, thay nước, dọn cát và chơi với bé.", basePrice: 80000, unit: "lượt 30 phút", durationMinutes: 30, isActive: true },
-  { id: "s4", serviceType: "GROOMING", description: "Tắm, sấy, chải lông và cắt móng tại nhà bạn.", basePrice: 150000, unit: "lượt", durationMinutes: 90, isActive: false },
-];

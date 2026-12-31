@@ -112,6 +112,10 @@ const ERROR_MESSAGES = {
   6006: "Trạng thái giao dịch thanh toán không hợp lệ.",
   6007: "Phát hiện giao dịch thanh toán trùng lặp.",
   6008: "Nhận được thanh toán sau khi đơn đã hủy hoặc hết hạn.",
+  6009: "Đơn không ở trạng thái chờ thanh toán hoặc đã quá hạn thanh toán.",
+  6010: "Không tìm thấy đơn cần thanh toán.",
+  6011: "Chưa kết nối được dịch vụ đặt lịch. Vui lòng thử lại sau.",
+  6012: "Cổng thanh toán VNPay chưa sẵn sàng.",
 
   6101: "Khoản chi trả vẫn đang trong thời gian chờ xử lý.",
   6102: "Khoản thu nhập đã được chuyển cho bảo mẫu.",

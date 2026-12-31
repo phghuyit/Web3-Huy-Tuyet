@@ -18,6 +18,7 @@ import com.example.identitypetservice.mapper.sitter.SitterServiceMapper;
 import com.example.identitypetservice.model.sitter.SitterProfile;
 import com.example.identitypetservice.model.user.Role;
 import com.example.identitypetservice.model.user.User;
+import com.example.identitypetservice.notification.AdminNotifier;
 import com.example.identitypetservice.repository.sitter.SitterProfileRepository;
 import com.example.identitypetservice.repository.sitter.SitterProfileSpecs;
 import com.example.identitypetservice.repository.sitter.SitterServiceRepository;
@@ -52,6 +53,7 @@ public class SitterProfileService {
     RoleRepository roleRepository;
     SitterProfileMapper sitterProfileMapper;
     SitterServiceMapper sitterServiceMapper;
+    AdminNotifier adminNotifier;
 
     @Transactional
     public SitterProfilePrivateResponse create(String userId,
@@ -154,6 +156,13 @@ public class SitterProfileService {
         profile.setKycStatus(KycStatus.PENDING);
         profile.setKycSubmittedAt(Instant.now());
         profile.setKycRejectReason(null);
+        adminNotifier.send(
+                "kyc:" + userId + ":" + profile.getKycSubmittedAt().toEpochMilli(),
+                "KYC_SUBMITTED",
+                "Hồ sơ bảo mẫu chờ duyệt",
+                profile.getUser().getFullName() + " vừa gửi hồ sơ đăng ký bảo mẫu.",
+                "SITTER_PROFILE",
+                userId);
         return sitterProfileMapper.toPrivateResponse(sitterProfileRepository.saveAndFlush(profile));
     }
 

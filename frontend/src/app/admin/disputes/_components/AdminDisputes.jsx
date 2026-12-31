@@ -68,7 +68,7 @@ function Case({ payment, booking }) {
 }
 
 export default function AdminDisputes() {
-  const { payments, bookings } = useAdmin();
+  const { payments, bookings, userName } = useAdmin();
   const now = useNow();
   const [tab, setTab] = useState("OPEN");
   const [picked, setPicked] = useState(null);
@@ -95,7 +95,7 @@ export default function AdminDisputes() {
               selected={current.id}
               onSelect={(p) => setPicked(p.id)}
               columns={[
-                { label: "Đơn", cell: (p) => <><strong className="block font-semibold">{p.bookingCode}</strong><span className="text-[13px] text-admin-mute">{bookingOf(p)?.customerName}</span></> },
+                { label: "Đơn", cell: (p) => <><strong className="block font-semibold">{p.bookingCode}</strong><span className="text-[13px] text-admin-mute">{bookingOf(p)?.customerName ?? userName(p.payerId)}</span></> },
                 { label: "Khách đã trả", right: true, cell: (p) => money(p.amount) },
                 tab === "OPEN" ? { label: "Đã chờ", cell: (p) => span(now - new Date(p.disputedAt)) } : { label: "Kết quả", cell: (p) => (p.payoutStatus === "CANCELLED" ? "Hoàn khách" : "Trả bảo mẫu") },
               ]}

@@ -301,10 +301,17 @@ export function Dialog({ title, wide = false, onClose, footer, children }) {
 export function ConfirmDialog({ title, children, action, kind = "primary", field, onConfirm, onClose }) {
   const [text, setText] = useState("");
   const [error, setError] = useState("");
-  const submit = () => {
+  const [busy, setBusy] = useState(false);
+  const submit = async () => {
     if (field && !text.trim()) return setError(field.required);
-    onConfirm(text.trim());
-    onClose();
+    setBusy(true);
+    try {
+      await onConfirm(text.trim());
+      onClose();
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
   };
   return (
     <Dialog
@@ -313,13 +320,14 @@ export function ConfirmDialog({ title, children, action, kind = "primary", field
       footer={
         <>
           <Button onClick={onClose}>Quay lại</Button>
-          <Button kind={kind} onClick={submit}>{action}</Button>
+          <Button kind={kind} disabled={busy} onClick={submit}>{busy ? "Đang xử lý..." : action}</Button>
         </>
       }
     >
       <div className="space-y-4">
         <div>{children}</div>
         {field && <Field as="textarea" rows={3} label={field.label} placeholder={field.placeholder} value={text} error={error} onChange={(e) => { setText(e.target.value); setError(""); }} />}
+        {!field && error && <p role="alert" className="text-[#b3261e]">{error}</p>}
       </div>
     </Dialog>
   );

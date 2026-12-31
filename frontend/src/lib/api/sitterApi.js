@@ -75,8 +75,7 @@ export async function getPublicUserById(userId) {
   return apiClient.get(`/api/identity/user/${userId}/public`);
 }
 import { MOCK_CONVERSATIONS } from "@/lib/mock/sitterMessages";
-import { MOCK_FACILITY_PHOTOS, MOCK_KYC, MOCK_SITTER_PROFILE, MOCK_SITTER_SERVICES } from "@/lib/mock/sitterProfile";
-import { MOCK_MARKET_RATES, MOCK_SITTER_PRICING } from "@/lib/mock/sitterPricing";
+import { MOCK_FACILITY_PHOTOS, MOCK_KYC, MOCK_SITTER_PROFILE } from "@/lib/mock/sitterProfile";
 import { MOCK_REVIEW_SUMMARY, MOCK_REVIEWS } from "@/lib/mock/sitterReviews";
 import { MOCK_SESSIONS, MOCK_SITTER_SETTINGS } from "@/lib/mock/sitterSettings";
 
@@ -105,12 +104,10 @@ export const useSitterEarnings = () =>
   ready({ summary: MOCK_EARNINGS_SUMMARY, daily: MOCK_DAILY_EARNINGS, payouts: MOCK_PAYOUTS, transactions: MOCK_TRANSACTIONS, bank: MOCK_BANK_ACCOUNT, feeRate: PLATFORM_FEE_RATE });
 
 // ---------- Hồ sơ cá nhân ----------
-// TODO (nối backend): ĐÃ CÓ GET /api/identity/sitter/profile/{sitterId} và GET /api/identity/sitter/services/{sitterId}.
-// Còn thiếu API cập nhật hồ sơ (SitterProfileUpdateRequest đã có DTO), gửi KYC, tải / xóa ảnh, cập nhật dịch vụ.
-export const useSitterProfile = () => ready({ profile: MOCK_SITTER_PROFILE, kyc: MOCK_KYC, photos: MOCK_FACILITY_PHOTOS, services: MOCK_SITTER_SERVICES });
+// TODO (nối backend): ĐÃ CÓ API hồ sơ (lib/api/sitterProfileApi.js). Dịch vụ & bảng giá đã nối thật ở lib/api/sitterPricingApi.js.
+export const useSitterProfile = () => ready({ profile: MOCK_SITTER_PROFILE, kyc: MOCK_KYC, photos: MOCK_FACILITY_PHOTOS });
 export const saveSitterProfile = (profile) => mockRequest(profile);
 export const submitKyc = (kyc) => mockRequest({ ...kyc, status: "PENDING", submittedAt: new Date().toISOString() });
-export const saveSitterServices = (services) => mockRequest(services);
 
 // ---------- Cài đặt ----------
 // TODO (nối backend): chưa có API cài đặt; isAcceptingBookings lưu qua cập nhật SitterProfile khi có API.
@@ -121,9 +118,3 @@ export const revokeSession = (sessionId) => mockRequest(sessionId, 300);
 // TODO (nối backend): chưa có API đổi email (gửi liên kết xác nhận) / đổi số điện thoại / yêu cầu khóa tài khoản.
 export const requestEmailChange = (email) => mockRequest(email, 600);
 export const requestAccountLock = (reason) => mockRequest({ reason, requestedAt: new Date().toISOString() }, 700);
-
-// ---------- Bảng giá ----------
-// TODO (nối backend): GET /api/identity/sitter/services/{sitterId} đã có (mỗi dòng giá = 1 SitterService);
-// chưa có API lưu / bật tắt dịch vụ và API giá tham khảo khu vực.
-export const useSitterPricing = () => ready({ services: MOCK_SITTER_PRICING, market: MOCK_MARKET_RATES, feeRate: PLATFORM_FEE_RATE });
-export const saveSitterPricing = (services) => mockRequest(services, 700);

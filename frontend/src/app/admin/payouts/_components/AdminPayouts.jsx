@@ -58,8 +58,8 @@ function PayPanel({ group, onPaid }) {
         </div>
       </form>
       {confirming && (
-        <ConfirmDialog title="Xác nhận đã chuyển khoản" action="Xác nhận đã chuyển" onClose={() => setConfirming(false)} onConfirm={() => { markPaid(group.items.map((p) => p.id), ref.trim()); onPaid(); }}>
-          Ghi nhận đã chuyển <strong className="font-semibold">{money(group.earning)}</strong> cho <strong className="font-semibold">{group.name}</strong>, mã giao dịch <strong className="font-semibold">{ref.trim()}</strong>. Bảo mẫu sẽ nhận thông báo và không sửa lại được.
+        <ConfirmDialog title="Xác nhận đã chuyển khoản" action="Xác nhận đã chuyển" onClose={() => setConfirming(false)} onConfirm={async () => { await markPaid(group.items.map((p) => p.id), ref.trim()); onPaid(); }}>
+          Ghi nhận đã chuyển <strong className="font-semibold">{money(group.earning)}</strong> cho <strong className="font-semibold">{group.name}</strong>, mã giao dịch <strong className="font-semibold">{ref.trim()}</strong>. Thao tác này không sửa lại được.
         </ConfirmDialog>
       )}
     </Card>

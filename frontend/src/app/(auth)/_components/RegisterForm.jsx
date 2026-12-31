@@ -36,7 +36,8 @@ export default function RegisterForm() {
     setSubmitting(true);
     try {
       await register(values);
-      router.push("/");
+      setValues({ fullName: "", email: "", phone: "", password: "" }); // Next giữ lại form ở dạng ẩn, không để sót mật khẩu
+      router.replace("/login?registered=1");
     } catch (err) {
       setError(err.message);
     } finally {

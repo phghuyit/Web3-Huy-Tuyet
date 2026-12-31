@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { PawLoader } from "@/components/ui/States";
-import { saveSitterProfile, saveSitterServices, submitKyc, useSitterProfile } from "@/lib/api/sitterApi";
+import { saveSitterProfile, submitKyc, useSitterProfile } from "@/lib/api/sitterApi";
 import { useSession } from "@/lib/session";
+import { useSitterPricing } from "@/lib/useSitterPricing";
 import { DataState, Notice } from "../../_components/ui";
 import EditProfileDialog from "./EditProfileDialog";
 import FacilityGallery from "./FacilityGallery";
@@ -30,7 +31,7 @@ function ProfileBoard({ user, updateProfile, data }) {
   const [profile, setProfile] = useState(() => ({ ...data.profile, phone: user.phone || data.profile.phone }));
   const [kyc, setKyc] = useState(data.kyc);
   const [photos, setPhotos] = useState(data.photos);
-  const [services, setServices] = useState(data.services);
+  const pricing = useSitterPricing();
   const [editing, setEditing] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -43,7 +44,7 @@ function ProfileBoard({ user, updateProfile, data }) {
     setMessage("Đã lưu hồ sơ.");
   };
 
-  const items = completionItems({ profile, kyc, photos, services, phone: profile.phone });
+  const items = completionItems({ profile, kyc, photos, services: pricing.data ?? [], phone: profile.phone });
 
   return (
     <div className="space-y-5">
@@ -61,13 +62,7 @@ function ProfileBoard({ user, updateProfile, data }) {
               setMessage(text);
             }}
           />
-          <ServicesPricing
-            services={services}
-            onSave={async (next) => {
-              setServices(await saveSitterServices(next));
-              setMessage("Đã lưu bảng giá dịch vụ.");
-            }}
-          />
+          <ServicesPricing pricing={pricing} />
         </div>
         <aside className="min-w-0 space-y-5 xl:order-2" aria-label="Tiến độ hồ sơ và xác minh">
           <div className="space-y-5 xl:sticky xl:top-24">

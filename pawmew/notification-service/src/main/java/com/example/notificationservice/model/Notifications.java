@@ -10,6 +10,8 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "notifications")
 public class Notifications {
+    public static final String AUDIENCE_ADMIN = "ADMIN";
+
     @Id
     @Column(length = 36)
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -32,6 +34,10 @@ public class Notifications {
 
     @Column(name = "referenceId",nullable = false,length = 36)
     private String reference_id;
+
+    // "ADMIN": gửi chung cho mọi quản trị viên; null: gửi riêng từng người
+    @Column(name = "audience", length = 20)
+    private String audience;
 
     @CreationTimestamp
     @Column(name = "createdAt",nullable = false,updatable = false)
@@ -91,6 +97,14 @@ public class Notifications {
 
     public void setReference_id(String reference_id) {
         this.reference_id = reference_id;
+    }
+
+    public String getAudience() {
+        return audience;
+    }
+
+    public void setAudience(String audience) {
+        this.audience = audience;
     }
 
     public Instant getCreatedAt() {

@@ -12,10 +12,14 @@ function ReopenDialog({ refund, onClose }) {
   const { reopenRefund } = useAdmin();
   const [info, setInfo] = useState(refund.refundBankInfo ?? "");
   const [error, setError] = useState("");
-  const submit = () => {
+  const submit = async () => {
     if (!info.trim()) return setError("Hãy nhập thông tin nhận tiền của khách.");
-    reopenRefund(refund.id, info.trim());
-    onClose();
+    try {
+      await reopenRefund(refund.id, info.trim());
+      onClose();
+    } catch (err) {
+      setError(err.message);
+    }
   };
   return (
     <Dialog title="Đối soát lại phiếu hoàn" onClose={onClose} footer={<><Button onClick={onClose}>Quay lại</Button><Button kind="primary" onClick={submit}>Đưa về chờ hoàn tiền</Button></>}>
@@ -89,7 +93,7 @@ function Panel({ refund, customer, onCompleted }) {
       {dialog === "invoice" && <InvoiceDialog invoice={refundInvoice({ refund, customer, payment: payments.find((p) => p.id === refund.paymentTransactionId), processedBy: adminName(refund.processedByAdminId) })} onClose={() => setDialog(null)} />}
       {dialog === "reopen" && <ReopenDialog refund={refund} onClose={() => setDialog(null)} />}
       {dialog === "complete" && (
-        <ConfirmDialog title="Xác nhận đã hoàn tiền" action="Xác nhận đã hoàn" onClose={() => setDialog(null)} onConfirm={() => { completeRefund(refund.id, { transferRef: ref.trim(), method }); onCompleted(); }}>
+        <ConfirmDialog title="Xác nhận đã hoàn tiền" action="Xác nhận đã hoàn" onClose={() => setDialog(null)} onConfirm={async () => { await completeRefund(refund.id, { transferRef: ref.trim(), method }); onCompleted(); }}>
           Ghi nhận đã hoàn <strong className="font-semibold">{money(refund.amount)}</strong> cho <strong className="font-semibold">{customer}</strong>, mã giao dịch <strong className="font-semibold">{ref.trim()}</strong>. Thao tác này không sửa lại được.
         </ConfirmDialog>
       )}
@@ -103,13 +107,13 @@ function Panel({ refund, customer, onCompleted }) {
 }
 
 export default function AdminRefunds() {
-  const { refunds, bookings } = useAdmin();
+  const { refunds, bookings, userName } = useAdmin();
   const now = useNow();
   const [tab, setTab] = useState("PENDING");
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState(null);
 
-  const customerOf = (r) => r.payerName ?? bookings.find((b) => b.id === r.bookingId)?.customerName ?? "Khách hàng";
+  const customerOf = (r) => bookings.find((b) => b.id === r.bookingId)?.customerName ?? userName(r.payerId) ?? "Khách hàng";
   const rows = refunds.filter((r) => r.status === tab && matches(query, r.bookingCode, customerOf(r), r.transferRef)).sort(tab === "COMPLETED" ? byTime("completedAt", -1) : byTime("requestedAt"));
   const current = rows.find((r) => r.id === picked) ?? rows[0];
   const waiting = refunds.filter((r) => r.status !== "COMPLETED");

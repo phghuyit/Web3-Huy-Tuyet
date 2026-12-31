@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import Icon from "@/components/ui/Icon";
 import { useAdmin } from "@/lib/admin";
 import { useSession } from "@/lib/session";
-import { dateTime, matches } from "./format";
-import { Avatar, Empty } from "./ui";
+import { matches } from "./format";
+import Notifications from "./Notifications";
+import Popover from "./Popover";
+import { Avatar } from "./ui";
 
 const NAV = [
   { items: [{ href: "/admin", icon: "home", label: "Tổng quan" }] },
@@ -46,20 +48,11 @@ function Count({ value, active }) {
   return <span className={`rounded-full px-2 text-xs leading-5 font-semibold text-white ${active ? "bg-[#8f3012]" : "bg-[#3a3d48]"}`}>{value}</span>;
 }
 
-function useLogout() {
-  const { logout } = useSession();
-  const router = useRouter();
-  return () => {
-    logout();
-    router.push("/login");
-  };
-}
-
 // Mỗi lúc chỉ mở một nhóm; chuyển trang thì tự mở nhóm chứa trang đó
 function Sidebar({ onNavigate }) {
+  const { logout } = useSession(); // đăng xuất xong AdminGuard tự hiện form đăng nhập
   const pathname = usePathname();
   const data = useAdmin();
-  const logout = useLogout();
   const id = useId();
   const [picked, setPicked] = useState(null); // { path, title }: nhóm người dùng tự mở/đóng khi đang ở trang path
   const current = NAV.find((group) => group.items.some((item) => item.href === pathname))?.title;
@@ -103,29 +96,6 @@ function Sidebar({ onNavigate }) {
         </div>
       </div>
     </nav>
-  );
-}
-
-// Nút mở bảng nhỏ, đóng khi bấm ra ngoài hoặc Esc
-function Popover({ label, button, className, children }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef(null);
-  useEffect(() => {
-    if (!open) return;
-    const outside = (e) => !ref.current.contains(e.target) && setOpen(false);
-    const esc = (e) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("mousedown", outside);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("mousedown", outside);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [open]);
-  return (
-    <div ref={ref} className="relative">
-      <button type="button" aria-label={label} aria-expanded={open} onClick={() => setOpen(!open)} className={`cursor-pointer ${className}`}>{button}</button>
-      {open && <div className="absolute top-full right-0 z-30 mt-2 rounded-xl border border-admin-line2 bg-white p-2 shadow-lg">{children(() => setOpen(false))}</div>}
-    </div>
   );
 }
 
@@ -177,55 +147,8 @@ function GlobalSearch() {
   );
 }
 
-// Trang mở ra khi bấm thông báo, theo reference_type; SYSTEM không có trang đích
-const NOTICE_PAGE = { BOOKING: "/admin/bookings", PAYMENT: "/admin/payments", REFUND: "/admin/refunds", SITTER_PROFILE: "/admin/sitters", NEWS: "/admin/news" };
-
-function Notifications() {
-  const { notifications, readNotifications, readNotification, removeNotification, bookings, payments, setQuery } = useAdmin();
-  const router = useRouter();
-  const openNotice = (n, close) => {
-    readNotification(n.id);
-    let page = NOTICE_PAGE[n.referenceType];
-    if (!page) return;
-    if (n.referenceType === "BOOKING") setQuery("bookings", bookings.find((b) => b.id === n.referenceId)?.bookingCode ?? "");
-    if (n.referenceType === "PAYMENT" && payments.find((p) => p.id === n.referenceId)?.payoutStatus === "DISPUTED") page = "/admin/disputes";
-    close();
-    router.push(page);
-  };
-  const unread = notifications.filter((n) => !n.isRead).length;
-  return (
-    <Popover label={unread ? `Thông báo, ${unread} chưa đọc` : "Thông báo"} className="relative grid size-11 place-items-center rounded-lg border border-admin-line2 bg-white hover:bg-admin-bg" button={<><Icon name="bell" />{unread > 0 && <span className="absolute top-2 right-2 size-2.5 rounded-full border-2 border-white bg-admin-accent" />}</>}>
-      {(close) => (
-        <div className="w-80 max-w-[calc(100vw-3rem)]">
-          <div className="flex items-center justify-between px-3 py-1.5">
-            <p className="font-bold">Thông báo</p>
-            {unread > 0 && <button type="button" onClick={readNotifications} className="min-h-9 cursor-pointer text-[13px] font-semibold text-admin-accent hover:underline">Đánh dấu đã đọc</button>}
-          </div>
-          {notifications.length === 0 ? (
-            <Empty icon="bell" title="Chưa có thông báo" />
-          ) : (
-            <ul className="max-h-96 overflow-y-auto">
-              {notifications.map((n) => (
-                <li key={n.id} className={`mb-1 flex items-start rounded-lg ${n.isRead ? "" : "bg-admin-sel"}`}>
-                  <button type="button" onClick={() => openNotice(n, close)} className="min-w-0 flex-1 cursor-pointer rounded-lg px-3 py-2 text-left hover:bg-admin-bg">
-                    <span className="block font-semibold">{n.title}</span>
-                    <span className="block text-[13px]">{n.content}</span>
-                    <span className="block text-[13px] text-admin-mute">{dateTime(n.createdAt)}</span>
-                  </button>
-                  <button type="button" aria-label={`Xóa thông báo ${n.title}`} onClick={() => removeNotification(n.id)} className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg text-admin-mute hover:bg-admin-bg hover:text-admin-ink"><Icon name="close" className="size-4" /></button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
-    </Popover>
-  );
-}
-
 function Account() {
-  const { user } = useSession();
-  const logout = useLogout();
+  const { user, logout } = useSession();
   const name = user?.name ?? "Quản trị viên";
   const row = "flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 text-left font-medium hover:bg-admin-bg";
   return (
@@ -244,9 +167,9 @@ function Account() {
 }
 
 // Khung chung của /admin/*: menu trái (màn hẹp thì thành ngăn kéo) + thanh trên.
-// TODO: khi có JWT thật, chỉ cho vào khi token có ROLE_ADMIN. Phiên đăng nhập mẫu hiện chưa có vai trò nên chưa chặn được.
 export default function AdminShell({ children }) {
   const drawer = useRef(null);
+  const { loading, failed, reload } = useAdmin();
   return (
     <div className="flex min-h-dvh">
       <div className="sticky top-0 hidden h-dvh w-60 shrink-0 overflow-y-auto bg-admin-side lg:block">
@@ -265,7 +188,15 @@ export default function AdminShell({ children }) {
             <Account />
           </div>
         </header>
-        <main className="flex min-w-0 flex-1 flex-col gap-5 px-4 pt-5 pb-10 sm:px-7">{children}</main>
+        <main className="flex min-w-0 flex-1 flex-col gap-5 px-4 pt-5 pb-10 sm:px-7">
+          {failed.length > 0 && (
+            <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-[#fce4e2] px-3.5 py-3 text-[#8c2019]">
+              <p>Không tải được {failed.map((f) => f.label).join(", ")}. {[...new Set(failed.map((f) => f.reason))].join(" ")}</p>
+              <button type="button" onClick={() => reload()} className="min-h-9 cursor-pointer font-semibold underline">Tải lại</button>
+            </div>
+          )}
+          {loading ? <p role="status" className="py-20 text-center text-admin-mute">Đang tải dữ liệu...</p> : children}
+        </main>
       </div>
     </div>
   );

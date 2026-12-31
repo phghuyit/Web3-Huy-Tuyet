@@ -1,16 +1,9 @@
 package com.example.paymentservice.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
 
-import java.time.Instant;
-
+// Số tiền, bảo mẫu và mã đơn lấy từ booking-service, không nhận từ client
 public record PaymentCreateRequest(
-        @NotBlank String bookingId,
-        @NotBlank String bookingCode,
-        @NotBlank String sitterId,
-        @NotNull @Positive Long amount,
-        Instant linkExpiresAt
+        @NotBlank String bookingId
 ) {
 }

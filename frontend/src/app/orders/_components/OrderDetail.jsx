@@ -6,10 +6,11 @@ import SitterAvatar from "@/app/sitters/_components/SitterAvatar";
 import Icon from "@/components/ui/Icon";
 import { EmptyState, PawLoader } from "@/components/ui/States";
 import { button } from "@/components/ui/button";
+import { createVnpayPayment } from "@/lib/api/paymentApi";
 import { formatVnd } from "@/lib/mock/home";
 import { countdown, effectiveStatus, freeCancelUntil, fmtDateTime, paymentExpiresAt, responseDeadline, serviceStart, STATUS, useNow, useOrders } from "@/lib/orders";
 import { useSession } from "@/lib/session";
-import { CancelDialog, PayDialog } from "./OrderDialogs";
+import { CancelDialog } from "./OrderDialogs";
 import { animalName, lineWhen, serviceLabel, StatusChip } from "./shared";
 import { placeText } from "@/lib/address";
 
@@ -37,9 +38,10 @@ function Stepper({ current }) {
 
 export default function OrderDetail({ id }) {
   const { user, ready: sessionReady } = useSession();
-  const { orders, ready, fetchOrderById, moveOrder } = useOrders();
+  const { orders, ready, fetchOrderById, cancelOrder } = useOrders();
   const now = useNow(1000);
-  const [dialog, setDialog] = useState(null); // "pay" | "cancel"
+  const [dialog, setDialog] = useState(null); // "cancel"
+  const [paying, setPaying] = useState(false);
   const [actionError, setActionError] = useState("");
   const [fetching, setFetching] = useState(false);
 
@@ -58,6 +60,13 @@ export default function OrderDetail({ id }) {
       active = false;
     };
   }, [user, ready, existingOrder, fetchOrderById, id]);
+
+  // Bấm Back từ VNPay: trình duyệt có thể khôi phục trang cũ với nút đang chờ, phải mở lại nút
+  useEffect(() => {
+    const reset = () => setPaying(false);
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
 
   if (!sessionReady || !ready || fetching || now === 0) return <PawLoader />;
   if (!user)
@@ -83,6 +92,16 @@ export default function OrderDetail({ id }) {
       setActionError(err?.message || "Thao tác thất bại. Vui lòng thử lại.");
       return false;
     }
+  };
+
+  // Thành công thì rời trang sang VNPay nên giữ nguyên nút ở trạng thái chờ
+  const pay = async () => {
+    setPaying(true);
+    const ok = await runAction(async () => {
+      const { paymentUrl } = await createVnpayPayment(order.id);
+      window.location.assign(paymentUrl);
+    });
+    if (!ok) setPaying(false);
   };
 
   const status = effectiveStatus(order, now);
@@ -139,7 +158,7 @@ export default function OrderDetail({ id }) {
 
         {(status === "AWAITING_PAYMENT" || canCancel || bad) && (
           <div className="mt-4 flex flex-wrap gap-3">
-            {status === "AWAITING_PAYMENT" && <button type="button" onClick={() => setDialog("pay")} className={button("pink")}>Thanh toán VNPay</button>}
+            {status === "AWAITING_PAYMENT" && <button type="button" onClick={pay} disabled={paying} className={button("pink")}>{paying ? "Đang chuyển sang VNPay…" : "Thanh toán VNPay"}</button>}
             {bad && <Link href="/sitters" className={button("pink")}>Tìm bảo mẫu khác</Link>}
             {canCancel && <button type="button" onClick={() => setDialog("cancel")} className={button("danger")}>Hủy đơn</button>}
           </div>
@@ -202,41 +221,13 @@ export default function OrderDetail({ id }) {
         </ol>
       </section>
 
-      {/* Chỉ để xem thử khi chưa có khu bảo mẫu nhận đơn thật */}
-      {["PENDING_SITTER", "CONFIRMED", "IN_PROGRESS"].includes(status) && (
-        <section className="mt-8 rounded-[24px] border-2 border-dashed border-cocoa/30 p-5">
-          <h2 className="text-lg font-extrabold">Giả lập phía bảo mẫu (chỉ để xem thử)</h2>
-          <p className="mt-1 text-sm text-cocoa/70">Khu bảo mẫu chưa nhận đơn thật, dùng các nút này để đẩy đơn qua từng trạng thái.</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {status === "PENDING_SITTER" && (
-              <>
-                <button type="button" onClick={() => runAction(() => moveOrder(order.id, "AWAITING_PAYMENT"))} className={button("mint", "sm")}>Bảo mẫu chấp nhận</button>
-                <button type="button" onClick={() => runAction(() => moveOrder(order.id, "REJECTED"))} className={button("white", "sm")}>Bảo mẫu từ chối</button>
-              </>
-            )}
-            {status === "CONFIRMED" && <button type="button" onClick={() => runAction(() => moveOrder(order.id, "IN_PROGRESS"))} className={button("mint", "sm")}>Bảo mẫu bắt đầu chăm sóc</button>}
-            {status === "IN_PROGRESS" && <button type="button" onClick={() => runAction(() => moveOrder(order.id, "COMPLETED"))} className={button("mint", "sm")}>Bảo mẫu bấm hoàn thành</button>}
-          </div>
-        </section>
-      )}
-
-      {dialog === "pay" && (
-        <PayDialog
-          order={order}
-          onClose={() => setDialog(null)}
-          onPaid={async () => {
-            const ok = await runAction(() => moveOrder(order.id, "CONFIRMED"));
-            if (ok) setDialog(null);
-          }}
-        />
-      )}
       {dialog === "cancel" && (
         <CancelDialog
           order={order}
           status={status}
           onClose={() => setDialog(null)}
-          onConfirm={async ({ reason, refundBankInfo, lateCancel }) => {
-            const ok = await runAction(() => moveOrder(order.id, "CANCELLED", "Bạn đã hủy đơn", { cancelReason: reason, refundBankInfo, lateCancel }));
+          onConfirm={async ({ reason }) => {
+            const ok = await runAction(() => cancelOrder(order.id, reason));
             if (ok) setDialog(null);
           }}
         />

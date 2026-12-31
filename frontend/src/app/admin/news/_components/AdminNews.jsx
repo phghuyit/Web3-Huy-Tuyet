@@ -2,16 +2,17 @@
 
 import { useState } from "react";
 import { useAdmin } from "@/lib/admin";
+import { getNewsDetail } from "@/lib/api/adminApi";
 import { byTime, dateTime, matches, slugify } from "../../_components/format";
 import { NEWS_STATUS } from "../../_components/labels";
 import { Button, Card, ConfirmDialog, Dialog, Empty, Field, PageHeader, SearchBox, Status, Table, Tabs } from "../../_components/ui";
 
 const TABS = [{ id: "ALL", label: "Tất cả" }, ...Object.entries(NEWS_STATUS).map(([id, [label]]) => ({ id, label }))];
-const BLANK = { title: "", slug: "", newsCategoryId: "", animalCategoryId: "", summary: "", thumbnailUrl: "", contentHtml: "", isFeatured: false, status: "DRAFT", viewCount: 0, publishedAt: null };
+const BLANK = { title: "", slug: "", newsCategoryId: "", animalCategoryId: "", summary: "", thumbnailUrl: "", contentHtml: "", isFeatured: false, status: "DRAFT" };
 
 function Editor({ article, onClose, onRemove }) {
   const { news, newsCategories, animalCategories, saveNews } = useAdmin();
-  const [form, setForm] = useState({ ...BLANK, ...article, animalCategoryId: article.animalCategoryId ?? "" });
+  const [form, setForm] = useState({ ...BLANK, ...article, animalCategoryId: article.animalCategoryId ?? "", contentHtml: article.contentHtml ?? "" });
   const [slugEdited, setSlugEdited] = useState(Boolean(article.id));
   const [errors, setErrors] = useState({});
   const set = (key) => (e) => {
@@ -20,7 +21,8 @@ function Editor({ article, onClose, onRemove }) {
     setForm((prev) => ({ ...prev, [key]: value, ...(key === "title" && !slugEdited ? { slug: slugify(value) } : {}) }));
   };
 
-  const save = (status) => {
+  const [busy, setBusy] = useState(false);
+  const save = async (status) => {
     const slug = slugify(form.slug);
     const found = {
       title: !form.title.trim() && "Hãy nhập tiêu đề.",
@@ -29,19 +31,14 @@ function Editor({ article, onClose, onRemove }) {
       contentHtml: status === "PUBLISHED" && !form.contentHtml.trim() && "Bài đăng cần có nội dung.",
     };
     if (Object.values(found).some(Boolean)) return setErrors(found);
-    const at = new Date().toISOString();
-    saveNews({
-      ...form,
-      id: article.id ?? crypto.randomUUID(),
-      title: form.title.trim(),
-      slug,
-      animalCategoryId: form.animalCategoryId || null,
-      status,
-      publishedAt: status === "PUBLISHED" ? (form.publishedAt ?? at) : form.publishedAt,
-      createdAt: article.createdAt ?? at,
-      updatedAt: at,
-    });
-    onClose();
+    setBusy(true);
+    try {
+      await saveNews({ ...form, id: article.id, title: form.title.trim(), slug, status });
+      onClose();
+    } catch (err) {
+      setErrors({ save: err.message });
+      setBusy(false);
+    }
   };
   const options = (list, current) => list.filter((c) => c.isActive || c.id === current).map((c) => <option key={c.id} value={c.id}>{c.name}</option>);
 
@@ -55,13 +52,13 @@ function Editor({ article, onClose, onRemove }) {
           {article.id && <Button kind="danger" className="mr-auto" onClick={onRemove}>Xóa bài</Button>}
           {form.status === "PUBLISHED" ? (
             <>
-              <Button onClick={() => save("ARCHIVED")}>Chuyển vào lưu trữ</Button>
-              <Button kind="primary" onClick={() => save("PUBLISHED")}>Lưu thay đổi</Button>
+              <Button disabled={busy} onClick={() => save("ARCHIVED")}>Chuyển vào lưu trữ</Button>
+              <Button kind="primary" disabled={busy} onClick={() => save("PUBLISHED")}>Lưu thay đổi</Button>
             </>
           ) : (
             <>
-              <Button onClick={() => save(form.status)}>{form.status === "ARCHIVED" ? "Lưu thay đổi" : "Lưu nháp"}</Button>
-              <Button kind="primary" onClick={() => save("PUBLISHED")}>Đăng bài</Button>
+              <Button disabled={busy} onClick={() => save(form.status)}>{form.status === "ARCHIVED" ? "Lưu thay đổi" : "Lưu nháp"}</Button>
+              <Button kind="primary" disabled={busy} onClick={() => save("PUBLISHED")}>Đăng bài</Button>
             </>
           )}
         </>
@@ -85,6 +82,7 @@ function Editor({ article, onClose, onRemove }) {
           <input type="checkbox" checked={form.isFeatured} onChange={set("isFeatured")} className="size-4.5 accent-admin-accent" />
           Bài nổi bật
         </label>
+        {errors.save && <p role="alert" className="text-[#b3261e] sm:col-span-2">Chưa lưu được: {errors.save}</p>}
       </div>
     </Dialog>
   );
@@ -96,6 +94,15 @@ export default function AdminNews() {
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState(null);
   const [removing, setRemoving] = useState(null);
+  const [openError, setOpenError] = useState("");
+  const open = async (article) => {
+    setOpenError("");
+    try {
+      setEditing(await getNewsDetail(article.id));
+    } catch (err) {
+      setOpenError(`Không mở được bài viết: ${err.message}`);
+    }
+  };
   const rows = news.filter((n) => (tab === "ALL" || n.status === tab) && matches(query, n.title, n.slug)).sort(byTime("createdAt", -1));
 
   return (
@@ -105,12 +112,13 @@ export default function AdminNews() {
         <Button kind="primary" icon="plus" onClick={() => setEditing({})}>Viết bài mới</Button>
       </PageHeader>
       <Tabs label="Trạng thái bài viết" tabs={TABS} value={tab} onChange={setTab} />
+      {openError && <p role="alert" className="text-[#b3261e]">{openError}</p>}
       <Card>
         <Table
           key={`${tab}-${query}`}
           caption="Danh sách bài viết"
           rows={rows}
-          onSelect={setEditing}
+          onSelect={open}
           empty={<Empty icon="edit" title={query ? "Không tìm thấy bài viết phù hợp" : "Chưa có bài viết"} />}
           columns={[
             { label: "Tiêu đề", cell: (n) => <span className="block max-w-md font-semibold whitespace-normal">{n.title}{n.isFeatured && <span className="ml-2 text-xs text-admin-accent">Nổi bật</span>}</span> },
@@ -123,7 +131,7 @@ export default function AdminNews() {
       </Card>
       {editing && !removing && <Editor article={editing} onClose={() => setEditing(null)} onRemove={() => setRemoving(editing)} />}
       {removing && (
-        <ConfirmDialog title="Xóa bài viết" action="Xóa bài" kind="danger" onClose={() => setRemoving(null)} onConfirm={() => { removeNews(removing.id); setEditing(null); }}>
+        <ConfirmDialog title="Xóa bài viết" action="Xóa bài" kind="danger" onClose={() => setRemoving(null)} onConfirm={async () => { await removeNews(removing.id); setEditing(null); }}>
           Bài <strong className="font-semibold">{removing.title}</strong> sẽ biến mất khỏi trang tin tức. Nếu chỉ muốn ẩn bài, hãy chuyển vào lưu trữ.
         </ConfirmDialog>
       )}

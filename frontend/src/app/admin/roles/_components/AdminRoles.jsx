@@ -37,6 +37,16 @@ function RoleEditor({ role, onRemove }) {
   const { permissions, saveRole, removePermission } = useAdmin();
   const [picked, setPicked] = useState(role.permissions);
   const [saved, setSaved] = useState(false);
+  const [error, setError] = useState("");
+  const save = async () => {
+    setError("");
+    try {
+      await saveRole({ ...role, permissions: picked });
+      setSaved(true);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
   const [removing, setRemoving] = useState(null);
   const changed = picked.length !== role.permissions.length || picked.some((name) => !role.permissions.includes(name));
   const toggle = (name) => {
@@ -62,12 +72,12 @@ function RoleEditor({ role, onRemove }) {
         </ul>
       )}
       <div className="mt-4 flex flex-wrap items-center gap-2.5 border-t border-admin-line pt-4">
-        <Button kind="primary" disabled={!changed} onClick={() => { saveRole({ ...role, permissions: picked }, { isNew: false }); setSaved(true); }}>Lưu quyền</Button>
+        <Button kind="primary" disabled={!changed} onClick={save}>Lưu quyền</Button>
         {!CORE.includes(role.name) && <Button kind="danger" onClick={onRemove}>Xóa vai trò</Button>}
-        <span role="status" className="text-[13px] text-admin-mute">{changed ? "Có thay đổi chưa lưu." : saved ? "Đã lưu quyền." : ""}</span>
+        <span role="status" className="text-[13px] text-admin-mute">{error ? `Chưa lưu được: ${error}` : changed ? "Có thay đổi chưa lưu." : saved ? "Đã lưu quyền." : ""}</span>
       </div>
       {removing && (
-        <ConfirmDialog title="Xóa quyền" action="Xóa quyền" kind="danger" onClose={() => setRemoving(null)} onConfirm={() => { removePermission(removing); setPicked((prev) => prev.filter((x) => x !== removing)); }}>
+        <ConfirmDialog title="Xóa quyền" action="Xóa quyền" kind="danger" onClose={() => setRemoving(null)} onConfirm={async () => { await removePermission(removing); setPicked((prev) => prev.filter((x) => x !== removing)); }}>
           Quyền <strong className="font-semibold">{removing}</strong> sẽ bị gỡ khỏi mọi vai trò.
         </ConfirmDialog>
       )}
@@ -108,7 +118,7 @@ export default function AdminRoles() {
       {dialog === "role" && <CreateDialog title="Thêm vai trò" example="SUPPORT" list={roles} onClose={() => setDialog(null)} onSave={async (item) => { await saveRole({ ...item, permissions: [] }, { isNew: true }); setPicked(item.name); }} />}
       {dialog === "permission" && <CreateDialog title="Thêm quyền" example="KYC_REVIEW" list={permissions} onClose={() => setDialog(null)} onSave={savePermission} />}
       {dialog === "remove" && (
-        <ConfirmDialog title="Xóa vai trò" action="Xóa vai trò" kind="danger" onClose={() => setDialog(null)} onConfirm={() => { removeRole(current.name); setPicked(null); }}>
+        <ConfirmDialog title="Xóa vai trò" action="Xóa vai trò" kind="danger" onClose={() => setDialog(null)} onConfirm={async () => { await removeRole(current.name); setPicked(null); }}>
           Người dùng đang có vai trò <strong className="font-semibold">{current.name}</strong> sẽ mất các quyền đi kèm.
         </ConfirmDialog>
       )}

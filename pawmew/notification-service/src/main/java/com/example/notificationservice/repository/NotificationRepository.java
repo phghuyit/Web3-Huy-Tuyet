@@ -7,5 +7,6 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface NotificationRepository extends JpaRepository<Notifications,String> {
+    boolean existsByDedupeKey(String dedupeKey);
 
 }

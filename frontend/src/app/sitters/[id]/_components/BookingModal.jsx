@@ -74,7 +74,7 @@ export default function BookingModal({ sitter, initialType, onClose }) {
     id;
 
   const patch = (type, changes) => setLines((prev) => ({ ...prev, [type]: { ...prev[type], ...changes } }));
-  const priceOf = (type, animal) => sitter.services.find((s) => s.type === type && s.animal === animal)?.price ?? 0;
+  const serviceOf = (type, animal) => sitter.services.find((s) => s.type === type && s.animal === animal);
   const eligible = (type, pet) => sitter.services.some((s) => s.type === type && s.animal === (pet.animalCategoryId || pet.animal));
 
   // Tính số đêm/lượt, thành tiền và lỗi cho từng dịch vụ đang chọn
@@ -109,7 +109,8 @@ export default function BookingModal({ sitter, initialType, onClose }) {
     const petLines = line.pets
       .map((id) => {
         const pet = pets.find((p) => p.id === id);
-        return pet ? { pet, unitPrice: priceOf(type, pet.animalCategoryId || pet.animal) } : null;
+        const service = pet && serviceOf(type, pet.animalCategoryId || pet.animal);
+        return service ? { pet, serviceId: service.id, unitPrice: service.price } : null;
       })
       .filter(Boolean);
     const subtotal = errors.length ? 0 : petLines.reduce((sum, item) => sum + item.unitPrice * units, 0);
@@ -121,6 +122,8 @@ export default function BookingModal({ sitter, initialType, onClose }) {
   const hasError = chosen.some((c) => c.errors.length > 0);
   const petCount = new Set(chosen.flatMap((c) => c.petLines.map((p) => p.pet.id))).size;
   const phoneError = tried && !customerPhone.trim() ? "Nhập số điện thoại liên hệ." : "";
+  // Hiện ngay trên nút gửi, vì lỗi trong form có thể nằm ngoài phần đang nhìn thấy
+  const formError = tried ? (chosen.length === 0 ? "Hãy chọn ít nhất một dịch vụ." : chosen.flatMap((c) => c.errors)[0] || phoneError) : "";
 
   const savePet = async (data) => {
     const pet = await addPet(data);
@@ -164,6 +167,7 @@ export default function BookingModal({ sitter, initialType, onClose }) {
           serviceEndAt,
           pets: c.petLines.map((p) => ({
             petId: p.pet.id,
+            sitterServiceId: p.serviceId,
             specialCareInstruction: p.pet.notes || null,
           })),
         };
@@ -346,15 +350,14 @@ export default function BookingModal({ sitter, initialType, onClose }) {
                     </div>
                   )}
 
-                  {tried && chosen.length === 0 && <p role="alert" className="text-sm font-bold text-alert">Hãy chọn ít nhất một dịch vụ.</p>}
-                  {submitError && (
-                    <p role="alert" className="rounded-2xl border-2 border-alert bg-alert/10 px-4 py-3 text-sm font-bold text-alert">
-                      {submitError}
-                    </p>
-                  )}
                 </div>
 
                 <div className="shrink-0 border-t-2 border-cocoa/15 bg-white px-6 py-4 sm:px-8">
+                  {(formError || submitError) && (
+                    <p role="alert" className="mb-3 rounded-2xl border-2 border-alert bg-alert/10 px-4 py-3 text-sm font-bold text-alert">
+                      {formError || submitError}
+                    </p>
+                  )}
                   {chosen.length > 0 && !hasError && (
                     <ul className="mb-3 space-y-1 text-sm">
                       {chosen.map((c) => (

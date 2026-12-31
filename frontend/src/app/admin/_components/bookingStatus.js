@@ -16,8 +16,6 @@ export function statusOptions(booking, payments, now) {
       return paid ? ["IN_PROGRESS", "COMPLETED"] : [];
     case "IN_PROGRESS":
       return paid ? ["COMPLETED", "CONFIRMED"] : [];
-    case "COMPLETED":
-      return paid?.payoutStatus === "HOLDING" ? ["IN_PROGRESS"] : [];
     case "REJECTED":
     case "EXPIRED":
       return inTime ? ["PENDING_SITTER", "AWAITING_PAYMENT"] : [];
@@ -30,7 +28,7 @@ export const LOCKED_REASON = {
   AWAITING_PAYMENT: "Chưa đổi được trạng thái: khách đang mở link thanh toán hoặc đã sát giờ dịch vụ.",
   CONFIRMED: "Không đổi được trạng thái vì chưa có giao dịch thanh toán thành công.",
   IN_PROGRESS: "Không đổi được trạng thái vì chưa có giao dịch thanh toán thành công.",
-  COMPLETED: "Không đổi được trạng thái vì tiền của đơn đã qua bước giữ 3 ngày hoặc đang có khiếu nại.",
+  COMPLETED: "Không đổi được trạng thái vì đơn đã hoàn thành.",
   REJECTED: "Không mở lại được vì đã qua hoặc quá sát giờ dịch vụ.",
   EXPIRED: "Không mở lại được vì đã qua hoặc quá sát giờ dịch vụ.",
   CANCELLED: "Đơn đã hủy không đổi trạng thái được vì đã chốt hoàn tiền.",

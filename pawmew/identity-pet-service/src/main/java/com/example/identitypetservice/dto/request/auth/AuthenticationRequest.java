@@ -21,7 +21,7 @@ public class AuthenticationRequest {
     String email;
 
     @NotBlank
-    @Size(min = 8, max = 72)
+    @Size(max = 72) // độ dài tối thiểu chỉ kiểm tra khi đăng ký hoặc đổi mật khẩu
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     String password;
 }

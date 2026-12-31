@@ -20,6 +20,10 @@ public enum ErrorCode {
     PAYMENT_STATUS_INVALID(6006, "Invalid payment transaction status", HttpStatus.CONFLICT),
     PAYMENT_DUPLICATE(6007, "Duplicate payment transaction detected", HttpStatus.CONFLICT),
     PAYMENT_ORPHANED(6008, "Payment received after booking expired or was cancelled", HttpStatus.CONFLICT),
+    PAYMENT_BOOKING_NOT_PAYABLE(6009, "Booking is not awaiting payment or its payment deadline has passed", HttpStatus.CONFLICT),
+    PAYMENT_BOOKING_NOT_FOUND(6010, "Booking to pay for was not found", HttpStatus.NOT_FOUND),
+    BOOKING_SERVICE_UNAVAILABLE(6011, "Booking service is unavailable", HttpStatus.SERVICE_UNAVAILABLE),
+    PAYMENT_GATEWAY_NOT_CONFIGURED(6012, "VNPay is not configured", HttpStatus.SERVICE_UNAVAILABLE),
 
     PAYOUT_NOT_READY(6101, "Payout is still within the 3-day holding period", HttpStatus.CONFLICT),
     PAYOUT_ALREADY_PAID(6102, "Payout has already been transferred to the sitter", HttpStatus.CONFLICT),

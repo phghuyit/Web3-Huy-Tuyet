@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import DateInput from "@/components/ui/DateInput";
 import { CatFace, DogFace } from "@/components/art/Mascots";
 import Icon from "@/components/ui/Icon";
 import { PawLoader } from "@/components/ui/States";
@@ -95,7 +96,7 @@ const INPUT = "w-full rounded-2xl border bg-white px-4 text-sm outline-none tran
 export function FormField({ label, error, hint, as = "input", className = "", children, ...props }) {
   const id = useId();
   const noteId = `${id}-note`;
-  const Tag = as;
+  const Tag = props.type === "date" ? DateInput : as;
   const shape = as === "textarea" ? "min-h-28 resize-y py-3" : "h-11";
   return (
     <div className={className}>

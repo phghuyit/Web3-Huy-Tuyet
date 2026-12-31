@@ -10,14 +10,14 @@ import { Card, Dialog, Empty, Facts, PageHeader, SearchBox, Status, Table, Tabs 
 const TABS = [{ id: "ALL", label: "Tất cả" }, ...Object.entries(PAYMENT_STATUS).map(([id, [label]]) => ({ id, label }))];
 
 export default function AdminPayments() {
-  const { payments, bookings, refunds, adminName } = useAdmin();
+  const { payments, bookings, refunds, adminName, userName } = useAdmin();
   const [tab, setTab] = useState("ALL");
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState(null);
 
-  const bookingOf = (p) => bookings.find((b) => b.id === p.bookingId);
+  const customerOf = (p) => bookings.find((b) => b.id === p.bookingId)?.customerName ?? userName(p.payerId);
   const rows = payments
-    .filter((p) => (tab === "ALL" || p.status === tab) && matches(query, p.bookingCode, p.vnpTxnRef, p.vnpTransactionNo, bookingOf(p)?.customerName))
+    .filter((p) => (tab === "ALL" || p.status === tab) && matches(query, p.bookingCode, p.vnpTxnRef, p.vnpTransactionNo, customerOf(p)))
     .sort(byTime("createdAt", -1));
   const payment = payments.find((p) => p.id === openId);
   const refund = payment && refunds.find((r) => r.paymentTransactionId === payment.id);
@@ -38,7 +38,7 @@ export default function AdminPayments() {
           columns={[
             { label: "Mã đơn", cell: (p) => <strong className="font-semibold">{p.bookingCode}</strong> },
             { label: "Mã tham chiếu", cell: (p) => p.vnpTxnRef },
-            { label: "Khách hàng", cell: (p) => bookingOf(p)?.customerName ?? "–" },
+            { label: "Khách hàng", cell: (p) => customerOf(p) ?? "–" },
             { label: "Tạo lúc", cell: (p) => dateTime(p.createdAt) },
             { label: "Số tiền", right: true, cell: (p) => money(p.amount) },
             { label: "Kết quả", cell: (p) => <Status map={PAYMENT_STATUS} value={p.status} /> },

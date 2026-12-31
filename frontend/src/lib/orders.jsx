@@ -145,25 +145,7 @@ export function OrdersProvider({ children }) {
     [upsert],
   );
 
-  const acceptOrder = useCallback(async (id) => upsert(await bookingApi.acceptBooking(id)), [upsert]);
-  const rejectOrder = useCallback(async (id, reason) => upsert(await bookingApi.rejectBooking(id, reason)), [upsert]);
   const cancelOrder = useCallback(async (id, reason) => upsert(await bookingApi.cancelBooking(id, reason)), [upsert]);
-  const confirmOrder = useCallback(async (id) => upsert(await bookingApi.confirmBooking(id)), [upsert]);
-  const startOrder = useCallback(async (id) => upsert(await bookingApi.startBooking(id)), [upsert]);
-  const completeOrder = useCallback(async (id) => upsert(await bookingApi.completeBooking(id)), [upsert]);
-
-  const moveOrder = useCallback(
-    async (id, status, _label, extra = {}) => {
-      if (status === "AWAITING_PAYMENT") return acceptOrder(id);
-      if (status === "REJECTED") return rejectOrder(id, extra.cancelReason);
-      if (status === "CONFIRMED") return confirmOrder(id);
-      if (status === "IN_PROGRESS") return startOrder(id);
-      if (status === "COMPLETED") return completeOrder(id);
-      if (status === "CANCELLED") return cancelOrder(id, extra.cancelReason);
-      return null;
-    },
-    [acceptOrder, rejectOrder, confirmOrder, startOrder, completeOrder, cancelOrder],
-  );
 
   const value = useMemo(
     () => ({
@@ -172,15 +154,9 @@ export function OrdersProvider({ children }) {
       reloadOrders,
       fetchOrderById,
       createOrder,
-      acceptOrder,
-      rejectOrder,
       cancelOrder,
-      confirmOrder,
-      startOrder,
-      completeOrder,
-      moveOrder,
     }),
-    [orders, ready, reloadOrders, fetchOrderById, createOrder, acceptOrder, rejectOrder, cancelOrder, confirmOrder, startOrder, completeOrder, moveOrder],
+    [orders, ready, reloadOrders, fetchOrderById, createOrder, cancelOrder],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

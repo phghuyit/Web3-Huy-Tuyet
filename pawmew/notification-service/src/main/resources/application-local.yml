@@ -17,6 +17,17 @@ spring:
     port: 5672
     username: guest
     password: guest
+    listener:
+      simple:
+        # Lưu lỗi thì thử lại vài lần rồi bỏ, không để một tin hỏng lặp mãi
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          initial-interval: 2s
+
+# Phải trùng với jwt.signer-key của identity-pet-service
+jwt:
+  signer-key: "CFmObQDyFQdN49LbyzXXCsw4op9dIqFTQVlQPWweVujfrDQ8GHdmi9hKLSBXlZRh"
 
 eureka:
   client:

@@ -1,11 +1,13 @@
 "use client";
 
 import { useId } from "react";
+import DateInput from "./DateInput";
 
-export default function Field({ label, name, hint, error, suffix, as: Tag = "input", className = "", children, ...props }) {
+export default function Field({ label, name, hint, error, suffix, as = "input", className = "", children, ...props }) {
   // Next giữ trang vừa rời ở dạng ẩn, nên id phải riêng cho từng trang
   const id = useId();
   const noteId = `${id}-note`;
+  const Tag = props.type === "date" ? DateInput : as;
 
   return (
     <div className={className}>

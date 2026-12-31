@@ -1,5 +1,7 @@
+import { useEffect, useState } from "react";
+import { getCareLogs } from "@/lib/api/adminApi";
 import { byTime, dateTime, money, date } from "./format";
-import { ACTIVITY, BOOKING_STATUS, CANCELLED_BY, SERVICE } from "./labels";
+import { ACTIVITY, CANCELLED_BY, SERVICE } from "./labels";
 import { Gallery, Table } from "./ui";
 
 // Các mốc đã xảy ra của một đơn, theo thứ tự thời gian
@@ -15,7 +17,6 @@ export function Timeline({ booking, payment }) {
     ["Đơn hết hạn", booking.expiredAt],
     [`${CANCELLED_BY[booking.cancelledBy] ?? ""} hủy đơn`.trim(), booking.cancelledAt],
     ["Đã chuyển khoản cho bảo mẫu", payment?.payoutPaidAt],
-    ...(booking.statusChanges ?? []).map((c) => [`Quản trị viên đổi trạng thái từ "${BOOKING_STATUS[c.from][0]}" sang "${BOOKING_STATUS[c.to][0]}". Lý do: ${c.reason}`, c.at]),
   ]
     .filter(([, at]) => at)
     .map(([label, at]) => ({ label, at }))
@@ -48,10 +49,21 @@ export function ServiceLines({ booking }) {
 }
 
 export function CareLogs({ booking }) {
-  if (!booking.careLogs?.length) return <p className="text-admin-mute">Chưa có nhật ký chăm sóc.</p>;
+  const [logs, setLogs] = useState(null); // null: đang tải
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let active = true;
+    getCareLogs(booking.id).then((list) => active && setLogs(list), (err) => active && setError(err.message));
+    return () => {
+      active = false;
+    };
+  }, [booking.id]);
+  if (error) return <p className="text-[#b3261e]">Không tải được nhật ký: {error}</p>;
+  if (!logs) return <p className="text-admin-mute">Đang tải nhật ký...</p>;
+  if (!logs.length) return <p className="text-admin-mute">Chưa có nhật ký chăm sóc.</p>;
   return (
     <ul className="space-y-4">
-      {[...booking.careLogs].sort(byTime("loggedAt")).map((log) => (
+      {[...logs].sort(byTime("loggedAt")).map((log) => (
         <li key={log.id} className="space-y-2">
           <p><strong className="font-semibold">{ACTIVITY[log.activityType] ?? log.activityType}</strong> <span className="text-admin-mute">{dateTime(log.loggedAt)}</span></p>
           <p>{log.description}</p>

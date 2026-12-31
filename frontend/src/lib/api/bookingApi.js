@@ -172,11 +172,6 @@ export async function cancelBooking(bookingId, reason) {
   return normalizeBooking(raw);
 }
 
-export async function confirmBooking(bookingId) {
-  const raw = await apiClient.patch(`/api/bookings/${bookingId}/confirm`);
-  return normalizeBooking(raw);
-}
-
 export async function startBooking(bookingId) {
   const raw = await apiClient.patch(`/api/bookings/${bookingId}/start`);
   return normalizeBooking(raw);

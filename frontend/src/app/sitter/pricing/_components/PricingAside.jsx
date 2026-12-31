@@ -1,7 +1,6 @@
 import Icon from "@/components/ui/Icon";
 import { formatVnd } from "@/lib/mock/home";
-import { PRICING_ANIMALS } from "@/lib/mock/sitterPricing";
-import { SERVICE_LABELS } from "@/lib/mock/sitters";
+import { SERVICE_LABELS, SERVICE_UNITS } from "@/lib/mock/sitters";
 import { SERVICE_TONE } from "../../_components/overview/shared";
 import { SectionTitle, SURFACE } from "../../_components/ui";
 import { SERVICE_ICONS } from "./ServicePriceCard";
@@ -15,7 +14,7 @@ export function CustomerPreview({ services }) {
 
   return (
     <section aria-labelledby="preview-title" className={SURFACE}>
-      <SectionTitle id="preview-title" icon="eye" tone="bg-mint" title="Khách sẽ thấy" subtitle="Cập nhật ngay khi bạn sửa" />
+      <SectionTitle id="preview-title" icon="eye" tone="bg-mint" title="Khách sẽ thấy" subtitle="Sau khi bạn bấm Lưu bảng giá" />
       {visible.length === 0 ? (
         <p className="rounded-2xl bg-[#fde4e1] px-4 py-3 text-sm font-bold text-alert">Chưa có dịch vụ nào đang mở, khách sẽ không đặt được bạn.</p>
       ) : (
@@ -29,12 +28,12 @@ export function CustomerPreview({ services }) {
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-extrabold">{SERVICE_LABELS[service.serviceType]}</p>
-                  <p className="text-xs text-cocoa/80">{service.rates.map((rate) => PRICING_ANIMALS[rate.animal]).join(" · ")}</p>
+                  <p className="text-xs text-cocoa/80">{service.rates.map((rate) => rate.animalName).join(" · ")}</p>
                 </div>
                 <p className="shrink-0 text-right leading-tight">
                   <span className="block text-[11px] text-cocoa/75">từ</span>
                   <span className="font-extrabold text-grape tabular-nums">{formatVnd(from)}</span>
-                  <span className="block text-[11px] text-cocoa/75">/{service.unit}</span>
+                  <span className="block text-[11px] text-cocoa/75">/{SERVICE_UNITS[service.serviceType]}</span>
                 </p>
               </li>
             );
@@ -46,7 +45,6 @@ export function CustomerPreview({ services }) {
 }
 
 const TIPS = [
-  "Giá nằm trong khoảng phổ biến giúp bạn dễ nhận đơn đầu tiên hơn.",
   "Ghi rõ trong mô tả những gì đã gồm trong giá (thức ăn, ảnh cập nhật, đón bé…).",
   "Tạm ngưng dịch vụ thay vì để giá thật cao khi bạn chưa muốn nhận.",
 ];

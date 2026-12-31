@@ -5,13 +5,18 @@ import com.example.paymentservice.dto.request.PaymentCreateRequest;
 import com.example.paymentservice.dto.response.ApiResponse;
 import com.example.paymentservice.dto.response.PaymentTransactionResponse;
 import com.example.paymentservice.dto.response.SitterEarningsResponse;
+import com.example.paymentservice.dto.response.VnpayIpnResponse;
+import com.example.paymentservice.dto.response.VnpayReturnResponse;
 import com.example.paymentservice.exception.AppException;
 import com.example.paymentservice.exception.ErrorCode;
 import com.example.paymentservice.service.PaymentService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -20,6 +25,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/payment")
 @RequiredArgsConstructor
@@ -30,24 +36,31 @@ public class PaymentController {
 
     @PostMapping("/vnpay/create")
     public ApiResponse<PaymentTransactionResponse> createVnpayPayment(
-            @Valid @RequestBody PaymentCreateRequest request
+            @Valid @RequestBody PaymentCreateRequest request,
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization,
+            HttpServletRequest httpRequest
     ) {
         return ApiResponse.<PaymentTransactionResponse>builder()
-                .result(paymentService.createVnpayPayment(currentAuth().getName(), request))
+                .result(paymentService.createVnpayPayment(
+                        currentAuth().getName(), authorization, clientIp(httpRequest), request))
                 .build();
     }
 
     @GetMapping("/vnpay/ipn")
-    public ApiResponse<PaymentTransactionResponse> handleVnpayIpn(@RequestParam Map<String, String> params) {
-        return ApiResponse.<PaymentTransactionResponse>builder()
-                .result(paymentService.handleVnpayCallback(params))
-                .build();
+    public VnpayIpnResponse handleVnpayIpn(@RequestParam Map<String, String> params) {
+        // VNPay luôn cần HTTP 200 kèm RspCode; mã 99 để VNPay gọi lại sau
+        try {
+            return paymentService.handleVnpayIpn(params);
+        } catch (Exception ex) {
+            log.error("Failed to process VNPay IPN for txnRef {}", params.get("vnp_TxnRef"), ex);
+            return VnpayIpnResponse.UNKNOWN_ERROR;
+        }
     }
 
     @GetMapping("/vnpay/return")
-    public ApiResponse<PaymentTransactionResponse> handleVnpayReturn(@RequestParam Map<String, String> params) {
-        return ApiResponse.<PaymentTransactionResponse>builder()
-                .result(paymentService.handleVnpayCallback(params))
+    public ApiResponse<VnpayReturnResponse> getVnpayReturn(@RequestParam Map<String, String> params) {
+        return ApiResponse.<VnpayReturnResponse>builder()
+                .result(paymentService.getVnpayReturn(params))
                 .build();
     }
 
@@ -82,6 +95,13 @@ public class PaymentController {
         return ApiResponse.<PaymentTransactionResponse>builder()
                 .result(paymentService.createDispute(currentAuth().getName(), request))
                 .build();
+    }
+
+    // Request đi qua api-gateway nên IP của khách nằm trong X-Forwarded-For
+    private String clientIp(HttpServletRequest request) {
+        String forwarded = request.getHeader("X-Forwarded-For");
+        String ip = forwarded != null ? forwarded.split(",")[0].trim() : request.getRemoteAddr();
+        return ip != null && ip.matches("[0-9a-fA-F.:]{7,45}") ? ip : "127.0.0.1";
     }
 
     private Authentication currentAuth() {

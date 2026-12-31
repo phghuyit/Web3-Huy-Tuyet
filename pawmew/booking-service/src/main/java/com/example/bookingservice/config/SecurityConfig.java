@@ -37,6 +37,8 @@ public class SecurityConfig {
         http.authorizeHttpRequests(request ->
                 request.requestMatchers(HttpMethod.GET, PUBLIC_GET_ENDPOINTS).permitAll()
                         .requestMatchers("/api/bookings/admin/**").hasRole("ADMIN")
+                        // Chỉ payment-service được xác nhận đơn, sau khi VNPay báo đã nhận tiền
+                        .requestMatchers("/api/bookings/*/confirm").hasRole("PAYMENT_SERVICE")
                         .anyRequest().authenticated());
         http.oauth2ResourceServer(oauth2 ->
                 oauth2.jwt(jwtConfigurer ->

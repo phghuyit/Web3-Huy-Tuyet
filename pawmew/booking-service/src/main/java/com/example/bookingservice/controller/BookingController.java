@@ -96,7 +96,7 @@ public class BookingController {
                 .build();
     }
 
-    @PatchMapping("/{bookingId}/confirm")
+    @PostMapping("/{bookingId}/confirm")
     public ApiResponse<BookingResponse> confirmBooking(@PathVariable String bookingId) {
         return ApiResponse.<BookingResponse>builder()
                 .result(bookingService.confirmBooking(bookingId))

@@ -1,14 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import Field, { PasswordField } from "@/components/ui/Field";
 import { SubmitButton } from "@/components/ui/Form";
 import { hasAdminRole, nameFromEmail, useSession } from "@/lib/session";
 import { useTagName } from "./AuthTag";
 
 const EMAIL_OK = /^\S+@\S+\.\S+$/;
+
+// Vừa đăng ký xong thì được chuyển tới /login?registered=1
+function RegisteredNotice() {
+  if (useSearchParams().get("registered") !== "1") return null;
+  return (
+    <p role="status" className="mt-4 rounded-2xl border-2 border-cocoa bg-mint px-4 py-3 text-sm font-bold">
+      Tạo tài khoản thành công. Đăng nhập để bắt đầu nhé!
+    </p>
+  );
+}
 
 export default function LoginForm() {
   const router = useRouter();
@@ -49,6 +59,9 @@ export default function LoginForm() {
     <>
       <h1 className="text-4xl font-extrabold">Đăng nhập</h1>
       <p className="mt-1 text-cocoa/75">Mừng bạn quay lại. Các bé nhắc bạn nãy giờ đó.</p>
+      <Suspense fallback={null}>
+        <RegisteredNotice />
+      </Suspense>
 
       <form onSubmit={submit} noValidate className="mt-6 space-y-4">
         {error && (
