@@ -48,7 +48,7 @@ export default function AcceptDialog({ order, onConfirm, onClose }) {
           <dd className="font-display text-xl font-extrabold">{formatVnd(order.total)}</dd>
         </div>
       </dl>
-      <p className="mt-3 text-sm text-cocoa/80">Sau khi bạn chấp nhận, khách có 12 giờ để thanh toán. Lịch của bạn được giữ chỗ cho bé trong thời gian đó.</p>
+      <p className="mt-3 text-sm text-cocoa/80">Sau khi bạn chấp nhận, khách có 12 giờ để thanh toán, hoặc 3 giờ nếu dịch vụ bắt đầu trong chưa đầy 2 ngày. Lịch của bạn được giữ chỗ cho bé trong thời gian đó.</p>
     </Modal>
   );
 }

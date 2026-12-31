@@ -167,8 +167,8 @@ export async function rejectBooking(bookingId, reason) {
   return normalizeBooking(raw);
 }
 
-export async function cancelBooking(bookingId, reason) {
-  const raw = await apiClient.patch(`/api/bookings/${bookingId}/cancel`, { reason: reason || null });
+export async function cancelBooking(bookingId, reason, refundBankInfo) {
+  const raw = await apiClient.patch(`/api/bookings/${bookingId}/cancel`, { reason: reason || null, refundBankInfo: refundBankInfo || null });
   return normalizeBooking(raw);
 }
 

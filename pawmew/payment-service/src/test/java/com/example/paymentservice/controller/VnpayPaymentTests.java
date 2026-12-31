@@ -271,4 +271,77 @@ class VnpayPaymentTests {
                 .andExpect(jsonPath("$.result.payerId").doesNotExist());
         assertThat(reload(tx).getStatus()).isEqualTo(PaymentStatus.PENDING);
     }
+
+    private ResultActions cancelled(String scope, String settlementType) throws Exception {
+        SignedJWT token = new SignedJWT(new JWSHeader(JWSAlgorithm.HS512), new JWTClaimsSet.Builder()
+                .subject("booking-service").claim("scope", scope)
+                .expirationTime(Date.from(Instant.now().plusSeconds(60)))
+                .build());
+        token.sign(new MACSigner(signerKey.getBytes()));
+        return mockMvc.perform(post("/api/payment/bookings/" + bookingId + "/cancelled")
+                .header("Authorization", "Bearer " + token.serialize())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"settlementType\":\"" + settlementType + "\",\"refundBankInfo\":\" NCB - 123 - A \"}"));
+    }
+
+    private PaymentTransactions paid() {
+        PaymentTransactions tx = pending();
+        tx.setStatus(PaymentStatus.SUCCESS);
+        return payments.saveAndFlush(tx);
+    }
+
+    @Test
+    void cancelledBookingGetsOneFullRefundWithBankInfo() throws Exception {
+        PaymentTransactions tx = paid();
+        cancelled("CUSTOMER", "CUSTOMER_CANCEL_FREE").andExpect(status().isForbidden());
+        cancelled("ADMIN", "CUSTOMER_CANCEL_FREE").andExpect(status().isForbidden());
+        assertThat(refunds.existsByPaymentTransaction_Id(tx.getId())).isFalse();
+
+        cancelled("BOOKING_SERVICE", "CUSTOMER_CANCEL_FREE").andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.amount").value(250_000))
+                .andExpect(jsonPath("$.result.status").value("PENDING"))
+                .andExpect(jsonPath("$.result.refundBankInfo").value("NCB - 123 - A"));
+        // Gọi lại với loại khác không đổi số tiền và không tạo thêm phiếu
+        cancelled("BOOKING_SERVICE", "CUSTOMER_CANCEL_LATE").andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.amount").value(250_000));
+        assertThat(reload(tx).getPayoutStatus()).isEqualTo(com.example.paymentservice.enums.PayoutStatus.CANCELLED);
+    }
+
+    @Test
+    void lateCancellationRefunds95Percent() throws Exception {
+        PaymentTransactions tx = paid();
+        cancelled("BOOKING_SERVICE", "CUSTOMER_CANCEL_LATE").andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.amount").value(237_500));
+        assertThat(reload(tx).getRefundAmount()).isEqualTo(237_500L);
+        assertThat(reload(tx).getPlatformFee()).isEqualTo(12_500L);
+        assertThat(reload(tx).getSitterEarning()).isZero();
+    }
+
+    @Test
+    void cancelledBookingWithoutPaymentHasNoRefund() throws Exception {
+        PaymentTransactions tx = pending();
+        cancelled("BOOKING_SERVICE", "CUSTOMER_CANCEL_FREE").andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.id").doesNotExist());
+        assertThat(refunds.existsByPaymentTransaction_Id(tx.getId())).isFalse();
+    }
+
+    @Test
+    void adminAddsBankInfoToPendingRefund() throws Exception {
+        PaymentTransactions tx = paid();
+        cancelled("BOOKING_SERVICE", "SITTER_CANCEL").andExpect(status().isOk());
+        String refundId = refunds.findByPaymentTransaction_Id(tx.getId()).orElseThrow().getId();
+        SignedJWT token = new SignedJWT(new JWSHeader(JWSAlgorithm.HS512), new JWTClaimsSet.Builder()
+                .subject("admin-1").claim("scope", "ADMIN")
+                .expirationTime(Date.from(Instant.now().plusSeconds(60)))
+                .build());
+        token.sign(new MACSigner(signerKey.getBytes()));
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .patch("/api/payment/admin/refunds/" + refundId + "/reopen")
+                        .header("Authorization", "Bearer " + token.serialize())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refundBankInfo\":\"VCB - 456 - B\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.status").value("PENDING"))
+                .andExpect(jsonPath("$.result.refundBankInfo").value("VCB - 456 - B"));
+    }
 }

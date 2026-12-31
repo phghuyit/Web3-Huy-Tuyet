@@ -1,9 +1,13 @@
 package com.example.bookingservice.service;
 
+import com.example.bookingservice.client.PaymentClient;
 import com.example.bookingservice.client.PetClient;
+import com.example.bookingservice.client.ServiceTokenProvider;
 import com.example.bookingservice.client.SitterClient;
 import com.example.bookingservice.client.UserClient;
+import com.example.bookingservice.dto.client.BookingCancelledRequest;
 import com.example.bookingservice.dto.client.PetClientResponse;
+import com.example.bookingservice.dto.client.RefundClientResponse;
 import com.example.bookingservice.dto.client.UserClientResponse;
 import com.example.bookingservice.dto.client.sitter.SitterProfileClientResponse;
 import com.example.bookingservice.dto.client.sitter.SitterServiceClientResponse;
@@ -13,6 +17,7 @@ import com.example.bookingservice.enums.BookingStatus;
 import com.example.bookingservice.enums.CancelBy;
 import com.example.bookingservice.enums.ServiceLocation;
 import com.example.bookingservice.enums.ServiceType;
+import com.example.bookingservice.enums.SlotType;
 import com.example.bookingservice.enums.VaccinationStatus;
 import com.example.bookingservice.exception.AppException;
 import com.example.bookingservice.exception.ErrorCode;
@@ -26,10 +31,12 @@ import com.example.bookingservice.notification.AdminNotifier;
 import com.example.bookingservice.repository.BookingRepository;
 import com.example.bookingservice.repository.BookingSlotRepository;
 import com.example.bookingservice.repository.SitterScheduleRepository;
+import feign.FeignException;
 import jakarta.transaction.Transactional;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
@@ -39,9 +46,14 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -56,6 +68,8 @@ public class BookingService {
     UserClient userClient;
     PetClient petClient;
     SitterClient sitterClient;
+    PaymentClient paymentClient;
+    ServiceTokenProvider serviceTokenProvider;
     AdminNotifier adminNotifier;
 
     public BookingResponse getBookingById(String id) {
@@ -218,6 +232,8 @@ public class BookingService {
             listDetail.add(detail);
         }
 
+        requireOpenSchedules(request.sitterId(), listDetail);
+
         booking.setTotalAmount(totalAmount);
         booking.setServiceStartAt(earliestStart);
         booking.setServiceEndAt(latestEnd);
@@ -232,6 +248,25 @@ public class BookingService {
 
         bookingRepository.save(booking);
         return bookingMapper.toBookingResponse(booking);
+    }
+
+    // Kiểm tra trước để khách biết ngay; chỗ chỉ được giữ khi bảo mẫu nhận đơn (acceptBooking)
+    private void requireOpenSchedules(String sitterId, List<BookingDetail> details) {
+        // Nhiều dịch vụ cùng ngày trong một đơn dùng chung sức chứa nên phải cộng dồn
+        Map<LocalDate, Map<SlotType, Integer>> needed = new TreeMap<>();
+        for (BookingDetail detail : details) {
+            for (int day = 0; day < detail.getUnits(); day++) {
+                needed.computeIfAbsent(detail.getStartDate().plusDays(day), date -> new EnumMap<>(SlotType.class))
+                        .merge(detail.getServiceType().getDefaultSlotType(), detail.getPets().size(), Integer::sum);
+            }
+        }
+        needed.forEach((date, slots) -> {
+            SitterSchedule schedule = sitterScheduleRepository.findBySitterIdAndWorkDate(sitterId, date);
+            if (schedule == null) {
+                throw new AppException(ErrorCode.SCHEDULE_MISMATCH);
+            }
+            slots.forEach(schedule::requireRoom);
+        });
     }
 
     @Transactional
@@ -312,7 +347,9 @@ public class BookingService {
     }
 
     @Transactional
-    public BookingResponse cancelBooking(String actorId, String bookingId, CancelBy cancelBy, String reason) {
+    public BookingResponse cancelBooking(
+            String actorId, String bookingId, CancelBy cancelBy, String reason, String refundBankInfo
+    ) {
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new AppException(ErrorCode.BOOKING_NOT_FOUND));
 
@@ -345,14 +382,35 @@ public class BookingService {
         if (!isBlank(reason)) {
             booking.setCancelReason(reason);
         }
-        bookingRepository.save(booking);
-        // CONFIRMED nghĩa là khách đã trả tiền; admin tự hủy thì đã biết nên không báo
+        bookingRepository.saveAndFlush(booking);
+        // CONFIRMED nghĩa là khách đã trả tiền; admin tự hủy thì trang quản trị quyết toán luôn nên không cần báo
         if (status == BookingStatus.CONFIRMED && cancelBy != CancelBy.ADMIN) {
+            // Gọi sau cùng: không tạo được phiếu hoàn thì ném lỗi và đơn vẫn giữ nguyên, khách bấm hủy lại được
+            RefundClientResponse refund = requestRefund(booking, cancelBy, refundBankInfo);
             notifyAdmins(booking, "BOOKING_CANCELLED_PAID", "Đơn đã thanh toán bị hủy", now,
                     (cancelBy == CancelBy.CUSTOMER ? "Khách" : "Bảo mẫu") + " vừa hủy đơn " + booking.getBookingCode()
-                            + ". Hãy tạo phiếu hoàn tiền cho khách.");
+                            + (refund != null
+                            ? ". Phiếu hoàn " + String.format(Locale.of("vi", "VN"), "%,dđ", refund.amount()) + " đang chờ xử lý."
+                            : ". Không thấy giao dịch thanh toán nào của đơn này, hãy kiểm tra lại."));
         }
         return bookingMapper.toBookingResponse(booking);
+    }
+
+    private RefundClientResponse requestRefund(Booking booking, CancelBy cancelBy, String refundBankInfo) {
+        boolean late = Boolean.TRUE.equals(booking.getIsLateCancellation());
+        String settlementType = cancelBy == CancelBy.SITTER
+                ? (late ? "SITTER_CANCEL_LATE" : "SITTER_CANCEL")
+                : (late ? "CUSTOMER_CANCEL_LATE" : "CUSTOMER_CANCEL_FREE");
+        try {
+            return paymentClient.refundCancelledBooking(
+                    serviceTokenProvider.bearerToken(),
+                    booking.getId(),
+                    new BookingCancelledRequest(settlementType, refundBankInfo)
+            ).getResult();
+        } catch (FeignException ex) {
+            log.error("Failed to create refund for cancelled booking {}", booking.getId(), ex);
+            throw new AppException(ErrorCode.BOOKING_REFUND_UNAVAILABLE);
+        }
     }
 
     @Transactional

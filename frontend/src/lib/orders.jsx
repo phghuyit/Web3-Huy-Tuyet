@@ -45,6 +45,8 @@ export const paymentExpiresAt = (order) => {
   return new Date(Math.min(new Date(order.acceptedAt).getTime() + 12 * H, serviceStart(order).getTime() - 2 * H));
 };
 
+export const LATE_CANCEL_REFUND_RATE = 0.95; // khớp payment-service
+
 export const freeCancelUntil = (order) => {
   if (order?.freeCancelUntil) return new Date(order.freeCancelUntil);
   const start = serviceStart(order).getTime();
@@ -145,7 +147,7 @@ export function OrdersProvider({ children }) {
     [upsert],
   );
 
-  const cancelOrder = useCallback(async (id, reason) => upsert(await bookingApi.cancelBooking(id, reason)), [upsert]);
+  const cancelOrder = useCallback(async (id, reason, refundBankInfo) => upsert(await bookingApi.cancelBooking(id, reason, refundBankInfo)), [upsert]);
 
   const value = useMemo(
     () => ({

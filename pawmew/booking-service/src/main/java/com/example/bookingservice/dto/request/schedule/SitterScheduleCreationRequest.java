@@ -5,9 +5,6 @@ import jakarta.validation.constraints.*;
 import java.time.LocalDate;
 
 public record SitterScheduleCreationRequest(
-        @NotBlank(message = "sitterId không được để trống")
-        String sitterId,
-
         @NotNull(message = "Ngày làm việc không được để trống")
         @FutureOrPresent(message = "Ngày làm việc phải từ hôm nay trở đi")
         LocalDate workDate,

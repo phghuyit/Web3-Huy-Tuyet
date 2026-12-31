@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Icon from "@/components/ui/Icon";
 import { PawLoader } from "@/components/ui/States";
-import { MOCK_SITTER_SCHEDULES } from "@/lib/mock/sitter";
+import { createSchedule, deleteSchedule, getSitterSchedules, updateSchedule } from "@/lib/api/scheduleApi";
 import { useSession } from "@/lib/session";
 import { btn } from "../../_components/overview/shared";
-import { HeaderStat, Notice, PageHeader, SURFACE, Toggle } from "../../_components/ui";
+import { DataState, HeaderStat, Notice, PageHeader, SURFACE, Toggle } from "../../_components/ui";
 
 const WEEK_HEAD = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 const WEEKDAYS = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
@@ -25,14 +25,20 @@ const label = (key) => {
   return `${WEEKDAYS[date.getDay()]}, ${pad(date.getDate())}/${pad(date.getMonth() + 1)}`;
 };
 
-// TODO (nối backend): lấy lịch từ booking-service (SitterScheduleResponse), lưu bằng API tạo / sửa / xóa lịch
-function initialSchedules(today) {
-  return Object.fromEntries(
-    MOCK_SITTER_SCHEDULES.map(({ offset, ...rest }) => {
-      const workDate = keyOf(addDays(today, offset));
-      return [workDate, { workDate, ...rest }];
-    }),
-  );
+const startOfToday = () => {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+};
+
+const shortDay = (key) => `${key.slice(8, 10)}/${key.slice(5, 7)}`;
+
+// Lịch từ đầu tháng này tới hết tháng xa nhất xem được: { "yyyy-mm-dd": SitterScheduleResponse }
+async function fetchSchedules(sitterId) {
+  const today = startOfToday();
+  const from = keyOf(new Date(today.getFullYear(), today.getMonth(), 1));
+  const to = keyOf(new Date(today.getFullYear(), today.getMonth() + MONTHS_AHEAD + 1, 0));
+  const list = await getSitterSchedules(sitterId, from, to);
+  return Object.fromEntries(list.map((item) => [item.workDate, item]));
 }
 
 // Trạng thái hiển thị của một ngày
@@ -127,7 +133,7 @@ function Stepper({ title, hint, unit, value, min, onChange }) {
 }
 
 // Khung sửa lịch cho các ngày đang chọn. Được dựng lại (key) mỗi khi đổi ngày chọn.
-function DayEditor({ keys, schedules, onSave, onRemove }) {
+function DayEditor({ keys, schedules, saving, onSave, onRemove }) {
   const list = keys.map((key) => schedules[key]).filter(Boolean);
   const first = list[0];
   const boardingMin = Math.max(0, ...list.map((item) => item.boardingBooked));
@@ -145,7 +151,7 @@ function DayEditor({ keys, schedules, onSave, onRemove }) {
     <div className="space-y-4">
       <div>
         <h2 className="text-xl font-bold">{title}</h2>
-        {keys.length > 1 && <p className="mt-1 text-sm text-cocoa/70">{keys.map((key) => key.slice(8, 10) + "/" + key.slice(5, 7)).join(", ")}</p>}
+        {keys.length > 1 && <p className="mt-1 text-sm text-cocoa/70">{keys.map(shortDay).join(", ")}</p>}
         {!first && keys.length === 1 && <p className="mt-1 text-sm font-bold">Ngày này chưa mở lịch, khách chưa đặt được.</p>}
         <p className="mt-1 text-sm text-cocoa/80">Đặt số bé và số ca tối đa bạn nhận trong ngày. Khách chỉ đặt được khi còn chỗ trống.</p>
       </div>
@@ -172,15 +178,16 @@ function DayEditor({ keys, schedules, onSave, onRemove }) {
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
-          disabled={invalid}
-          onClick={() => onSave({ isAvailable: available, boardingCapacity: available ? boarding : list.length ? boardingMin : 0, visitCapacity: available ? visit : list.length ? visitMin : 0 })}
+          disabled={invalid || saving}
+          // Backend không nhận tổng sức chứa bằng 0, kể cả ngày nghỉ
+          onClick={() => onSave({ isAvailable: available, boardingCapacity: boarding + visit === 0 ? 1 : boarding, visitCapacity: visit })}
           className={btn("primary")}
         >
           <Icon name="check" className="size-4" />
-          Lưu lịch
+          {saving ? "Đang lưu…" : "Lưu lịch"}
         </button>
         {list.length > 0 && (
-          <button type="button" disabled={hasBookings} onClick={onRemove} className={btn("outline")}>
+          <button type="button" disabled={hasBookings || saving} onClick={onRemove} className={btn("outline")}>
             <Icon name="trash" className="size-4" />
             Xóa lịch
           </button>
@@ -191,16 +198,14 @@ function DayEditor({ keys, schedules, onSave, onRemove }) {
   );
 }
 
-function ScheduleBoard() {
-  const [today] = useState(() => {
-    const now = new Date();
-    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  });
-  const [schedules, setSchedules] = useState(() => initialSchedules(today));
+function ScheduleBoard({ sitterId, initial }) {
+  const [today] = useState(startOfToday);
+  const [schedules, setSchedules] = useState(initial);
   const [view, setView] = useState({ y: today.getFullYear(), m: today.getMonth() });
   const [multi, setMulti] = useState(false);
   const [selected, setSelected] = useState(() => [keyOf(today)]);
-  const [message, setMessage] = useState("");
+  const [notice, setNotice] = useState({ message: "" });
+  const [saving, setSaving] = useState(false);
   const todayKey = keyOf(today);
 
   // Lưới tháng, tuần bắt đầu từ Thứ Hai
@@ -216,36 +221,47 @@ function ScheduleBoard() {
   };
 
   const pick = (key) => {
-    setMessage("");
+    setNotice({ message: "" });
     if (!multi) return setSelected([key]);
     setSelected((prev) => (prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key].sort()));
   };
   const pickNextWeek = () => {
     setMulti(true);
-    setMessage("");
+    setNotice({ message: "" });
     setSelected(Array.from({ length: 7 }, (_, i) => keyOf(addDays(today, i))));
   };
 
-  const save = (changes) => {
-    setSchedules((prev) => {
-      const next = { ...prev };
-      selected.forEach((key) => {
-        const old = prev[key] ?? { workDate: key, boardingBooked: 0, visitBooked: 0 };
-        next[key] = { ...old, ...changes };
-      });
-      return next;
-    });
-    const days = selected.length === 1 ? label(selected[0]) : `${selected.length} ngày đã chọn`;
-    setMessage(changes.isAvailable ? `Đã lưu. Khách có thể đặt bạn vào ${days}.` : `Đã lưu. ${days} được đánh dấu nghỉ, khách không đặt được.`);
+  // Mỗi ngày là một lần gọi API nên có thể chỉ xong một phần: luôn lấy lại lịch thật từ máy chủ rồi mới báo kết quả
+  const run = async (keys, call, doneMessage) => {
+    setSaving(true);
+    const results = await Promise.allSettled(keys.map(call));
+    const failed = results.map((result, i) => ({ key: keys[i], reason: result.reason })).filter((item) => item.reason);
+    try {
+      setSchedules(await fetchSchedules(sitterId));
+      setNotice(
+        failed.length
+          ? { tone: "error", message: `Chưa lưu được ${failed.length}/${keys.length} ngày (${failed.map((item) => shortDay(item.key)).join(", ")}). ${failed[0].reason.message}` }
+          : { message: doneMessage },
+      );
+    } catch (err) {
+      setNotice({ tone: "error", message: `Không tải lại được lịch. ${err.message} Hãy tải lại trang để xem lịch mới nhất.` });
+    } finally {
+      setSaving(false);
+    }
   };
-  const remove = () => {
-    setSchedules((prev) => {
-      const next = { ...prev };
-      selected.forEach((key) => delete next[key]);
-      return next;
-    });
-    setMessage(`Đã xóa lịch ${selected.length === 1 ? label(selected[0]) : `${selected.length} ngày đã chọn`}. Khách không còn đặt được những ngày này.`);
-  };
+  const days = selected.length === 1 ? label(selected[0]) : `${selected.length} ngày đã chọn`;
+  const save = (changes) =>
+    run(
+      selected,
+      (key) => (schedules[key] ? updateSchedule(schedules[key].id, changes) : createSchedule({ workDate: key, ...changes })),
+      changes.isAvailable ? `Đã lưu. Khách có thể đặt bạn vào ${days}.` : `Đã lưu. ${days} được đánh dấu nghỉ, khách không đặt được.`,
+    );
+  const remove = () =>
+    run(
+      selected.filter((key) => schedules[key]),
+      (key) => deleteSchedule(schedules[key].id),
+      `Đã xóa lịch ${days}. Khách không còn đặt được những ngày này.`,
+    );
 
   // Tóm tắt 7 ngày tới
   const week = Array.from({ length: 7 }, (_, i) => schedules[keyOf(addDays(today, i))]).filter((item) => item?.isAvailable);
@@ -310,11 +326,11 @@ function ScheduleBoard() {
         </section>
 
         <section aria-label="Sửa lịch ngày đã chọn" className={`${SURFACE} xl:sticky xl:top-24`}>
-          {message && <div className="mb-4"><Notice message={message} /></div>}
+          {notice.message && <div className="mb-4"><Notice {...notice} /></div>}
           {selected.length === 0 ? (
             <p className="py-6 text-center text-cocoa/70">Chọn một hoặc nhiều ngày trên lịch để mở hoặc sửa lịch.</p>
           ) : (
-            <DayEditor key={selected.join(",")} keys={selected} schedules={schedules} onSave={save} onRemove={remove} />
+            <DayEditor key={selected.join(",")} saving={saving} keys={selected} schedules={schedules} onSave={save} onRemove={remove} />
           )}
         </section>
       </div>
@@ -324,7 +340,32 @@ function ScheduleBoard() {
 
 export default function SitterSchedule() {
   const { user } = useSession();
+  const sitterId = user?.id;
+  const [state, setState] = useState({ status: "loading", data: null });
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    if (!sitterId) return;
+    let active = true;
+    fetchSchedules(sitterId).then(
+      (data) => active && setState({ status: "ready", data }),
+      () => active && setState({ status: "error", data: null }),
+    );
+    return () => {
+      active = false;
+    };
+  }, [sitterId, attempt]);
+
+  const reload = () => {
+    setState({ status: "loading", data: null });
+    setAttempt((n) => n + 1);
+  };
+
   // Chưa đọc xong phiên (kể cả lúc dựng trên server) thì chưa vẽ: lịch phụ thuộc ngày giờ của trình duyệt
   if (!user) return <PawLoader label="Đang tải lịch…" />;
-  return <ScheduleBoard />;
+  return (
+    <DataState status={state.status} reload={reload} label="Đang tải lịch…">
+      <ScheduleBoard sitterId={sitterId} initial={state.data} />
+    </DataState>
+  );
 }

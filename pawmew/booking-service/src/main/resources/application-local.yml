@@ -2,6 +2,14 @@ server:
   port: 8082
 
 spring:
+  # Hủy đơn giữ transaction trong lúc chờ payment-service tạo phiếu hoàn nên không được chờ lâu
+  cloud:
+    openfeign:
+      client:
+        config:
+          paymentClient:
+            connect-timeout: 2000
+            read-timeout: 5000
   datasource:
     url: jdbc:postgresql://localhost:5432/pawmew_booking_db
     username: pawmew

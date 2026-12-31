@@ -3,12 +3,14 @@ package com.example.paymentservice.service;
 import com.example.paymentservice.client.BookingClient;
 import com.example.paymentservice.client.ServiceTokenProvider;
 import com.example.paymentservice.dto.client.BookingClientResponse;
+import com.example.paymentservice.dto.request.BookingCancelledRequest;
 import com.example.paymentservice.dto.request.DisputeCreateRequest;
 import com.example.paymentservice.dto.request.DisputeResolveRequest;
 import com.example.paymentservice.dto.request.PaymentCreateRequest;
 import com.example.paymentservice.dto.request.PayoutMarkPaidRequest;
 import com.example.paymentservice.dto.response.ApiResponse;
 import com.example.paymentservice.dto.response.PaymentTransactionResponse;
+import com.example.paymentservice.dto.response.RefundResponse;
 import com.example.paymentservice.dto.response.SitterEarningsResponse;
 import com.example.paymentservice.dto.response.VnpayIpnResponse;
 import com.example.paymentservice.dto.response.VnpayReturnResponse;
@@ -18,6 +20,7 @@ import com.example.paymentservice.enums.*;
 import com.example.paymentservice.exception.AppException;
 import com.example.paymentservice.exception.ErrorCode;
 import com.example.paymentservice.mapper.PaymentMapper;
+import com.example.paymentservice.mapper.RefundMapper;
 import com.example.paymentservice.notification.AdminNotifier;
 import com.example.paymentservice.repository.PaymentTransactionRepository;
 import com.example.paymentservice.repository.RefundRepository;
@@ -42,6 +45,7 @@ import java.util.UUID;
 public class PaymentService {
 
     static final double PLATFORM_FEE_RATE = 0.10;
+    static final double LATE_CANCEL_REFUND_RATE = 0.95;
     static final long HOLDING_DAYS = 3L;
     static final long LINK_MINUTES = 15L;
     static final String BOOKING_AWAITING_PAYMENT = "AWAITING_PAYMENT";
@@ -49,6 +53,7 @@ public class PaymentService {
     PaymentTransactionRepository paymentTransactionRepository;
     RefundRepository refundRepository;
     PaymentMapper paymentMapper;
+    RefundMapper refundMapper;
     VnpayService vnpayService;
     BookingClient bookingClient;
     ServiceTokenProvider serviceTokenProvider;
@@ -246,6 +251,33 @@ public class PaymentService {
         if (tx.getStatus() != PaymentStatus.SUCCESS) {
             throw new AppException(ErrorCode.PAYMENT_STATUS_INVALID);
         }
+        applySettlement(tx, settlementType, null);
+        return paymentMapper.toResponse(paymentTransactionRepository.saveAndFlush(tx));
+    }
+
+    // Gọi lại nhiều lần vẫn chỉ có một phiếu hoàn, để booking-service thử lại được khi mất kết nối giữa chừng
+    @Transactional
+    public RefundResponse refundCancelledBooking(String bookingId, BookingCancelledRequest request) {
+        if (request.settlementType() == SettlementType.COMPLETED) {
+            throw new AppException(ErrorCode.INVALID_INPUT);
+        }
+        PaymentTransactions tx = paymentTransactionRepository.lockByBookingId(bookingId).stream()
+                .filter(p -> p.getStatus() == PaymentStatus.SUCCESS)
+                .findFirst()
+                .orElse(null);
+        if (tx == null) {
+            return null;
+        }
+        if (tx.getSettlementType() == null) {
+            applySettlement(tx, request.settlementType(), request.refundBankInfo());
+            paymentTransactionRepository.saveAndFlush(tx);
+        }
+        return refundRepository.findByPaymentTransaction_Id(tx.getId())
+                .map(refundMapper::toResponse)
+                .orElseThrow(() -> new AppException(ErrorCode.PAYMENT_STATUS_INVALID));
+    }
+
+    private void applySettlement(PaymentTransactions tx, SettlementType settlementType, String refundBankInfo) {
         Instant now = Instant.now();
         tx.setSettlementType(settlementType);
         tx.setSettledAt(now);
@@ -258,14 +290,17 @@ public class PaymentService {
             tx.setPayoutAvailableAt(now.plus(HOLDING_DAYS, ChronoUnit.DAYS));
             tx.setPayoutStatus(PayoutStatus.HOLDING);
         } else {
-            tx.setRefundAmount(tx.getAmount());
-            tx.setPlatformFee(0L);
+            // Khách hủy sát giờ được hoàn 95%, phần còn lại PawMew giữ; các trường hợp hủy khác hoàn đủ
+            long refund = settlementType == SettlementType.CUSTOMER_CANCEL_LATE
+                    ? Math.round(tx.getAmount() * LATE_CANCEL_REFUND_RATE)
+                    : tx.getAmount();
+            tx.setRefundAmount(refund);
+            tx.setPlatformFee(tx.getAmount() - refund);
             tx.setSitterEarning(0L);
             tx.setPayoutAvailableAt(null);
             tx.setPayoutStatus(PayoutStatus.CANCELLED);
-            createRefundIfMissing(tx, tx.getAmount(), RefundReason.CANCELLATION);
+            createRefundIfMissing(tx, refund, RefundReason.CANCELLATION, refundBankInfo);
         }
-        return paymentMapper.toResponse(paymentTransactionRepository.saveAndFlush(tx));
     }
 
     public List<PaymentTransactionResponse> getPayoutsForAdmin(PayoutStatus payoutStatus) {
@@ -326,7 +361,7 @@ public class PaymentService {
             tx.setRefundAmount(tx.getAmount());
             tx.setPlatformFee(0L);
             tx.setSitterEarning(0L);
-            createRefundIfMissing(tx, tx.getAmount(), RefundReason.DISPUTE_REFUND);
+            createRefundIfMissing(tx, tx.getAmount(), RefundReason.DISPUTE_REFUND, null);
         } else {
             throw new AppException(ErrorCode.INVALID_INPUT);
         }
@@ -361,7 +396,7 @@ public class PaymentService {
     private void markForRefund(PaymentTransactions tx, PaymentStatus status, RefundReason reason) {
         tx.setStatus(status);
         tx.setRefundAmount(tx.getAmount());
-        createRefundIfMissing(tx, tx.getAmount(), reason);
+        createRefundIfMissing(tx, tx.getAmount(), reason, null);
         String cause = reason == RefundReason.DUPLICATE_PAYMENT ? "khách thanh toán trùng" : "tiền về khi đơn không còn hiệu lực";
         adminNotifier.send(
                 "refund:" + tx.getId(),
@@ -372,7 +407,9 @@ public class PaymentService {
                 tx.getId());
     }
 
-    private void createRefundIfMissing(PaymentTransactions tx, Long amount, RefundReason reason) {
+    private void createRefundIfMissing(
+            PaymentTransactions tx, Long amount, RefundReason reason, String refundBankInfo
+    ) {
         if (refundRepository.existsByPaymentTransaction_Id(tx.getId())) {
             return;
         }
@@ -384,6 +421,7 @@ public class PaymentService {
                 .reason(reason)
                 .method(RefundMethod.BANK_TRANSFER)
                 .status(RefundStatus.PENDING)
+                .refundBankInfo(refundBankInfo == null || refundBankInfo.isBlank() ? null : refundBankInfo.trim())
                 .build();
         refundRepository.save(refund);
     }

@@ -84,15 +84,16 @@ const ERROR_MESSAGES = {
   5006: "Đã quá thời hạn xử lý đơn đặt lịch.",
   5007: "Không thể hủy đơn đặt lịch ở trạng thái hiện tại.",
   5008: "Bảo mẫu không có quyền thao tác với đơn này.",
+  5009: "Chưa tạo được phiếu hoàn tiền nên đơn chưa bị hủy. Vui lòng thử lại sau ít phút.",
 
   5101: "Không tìm thấy lịch làm việc.",
   5102: "Lịch làm việc cho ngày này đã tồn tại.",
   5103: "Sức chứa dịch vụ không hợp lệ.",
-  5104: "Lịch làm việc hiện không khả dụng.",
+  5104: "Bảo mẫu nghỉ vào một ngày trong khoảng đặt.",
   5105: "Đã hết chỗ lưu trú cho ngày này.",
   5106: "Đã hết lượt chăm sóc trong ngày.",
   5107: "Không thể xóa lịch đã có đơn đặt.",
-  5108: "Lịch làm việc không bao phủ đủ khoảng ngày đặt.",
+  5108: "Có ngày trong khoảng đặt chưa được mở lịch nhận đơn.",
   5109: "Ngày bắt đầu không được sau ngày kết thúc.",
 
   5201: "Không tìm thấy đánh giá.",

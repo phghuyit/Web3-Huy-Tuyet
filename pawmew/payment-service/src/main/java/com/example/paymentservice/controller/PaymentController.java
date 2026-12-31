@@ -1,9 +1,11 @@
 package com.example.paymentservice.controller;
 
+import com.example.paymentservice.dto.request.BookingCancelledRequest;
 import com.example.paymentservice.dto.request.DisputeCreateRequest;
 import com.example.paymentservice.dto.request.PaymentCreateRequest;
 import com.example.paymentservice.dto.response.ApiResponse;
 import com.example.paymentservice.dto.response.PaymentTransactionResponse;
+import com.example.paymentservice.dto.response.RefundResponse;
 import com.example.paymentservice.dto.response.SitterEarningsResponse;
 import com.example.paymentservice.dto.response.VnpayIpnResponse;
 import com.example.paymentservice.dto.response.VnpayReturnResponse;
@@ -94,6 +96,17 @@ public class PaymentController {
     ) {
         return ApiResponse.<PaymentTransactionResponse>builder()
                 .result(paymentService.createDispute(currentAuth().getName(), request))
+                .build();
+    }
+
+    // booking-service gọi khi khách hoặc bảo mẫu hủy đơn đã thanh toán; result là null nếu đơn không có giao dịch thành công
+    @PostMapping("/bookings/{bookingId}/cancelled")
+    public ApiResponse<RefundResponse> refundCancelledBooking(
+            @PathVariable String bookingId,
+            @Valid @RequestBody BookingCancelledRequest request
+    ) {
+        return ApiResponse.<RefundResponse>builder()
+                .result(paymentService.refundCancelledBooking(bookingId, request))
                 .build();
     }
 

@@ -31,6 +31,8 @@ public class SecurityConfig {
         http.authorizeHttpRequests(request -> request
                 .requestMatchers(HttpMethod.GET, "/api/payment/vnpay/ipn", "/api/payment/vnpay/return").permitAll()
                 .requestMatchers("/api/payment/admin/**").hasRole("ADMIN")
+                // Chỉ booking-service được báo đơn đã hủy để tạo phiếu hoàn tiền
+                .requestMatchers("/api/payment/bookings/*/cancelled").hasRole("BOOKING_SERVICE")
                 .anyRequest().authenticated());
         http.oauth2ResourceServer(oauth2 -> oauth2
                 .jwt(jwt -> jwt.decoder(jwtDecoder()).jwtAuthenticationConverter(jwtAuthenticationConverter()))

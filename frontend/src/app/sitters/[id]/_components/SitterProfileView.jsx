@@ -20,7 +20,7 @@ const fmtDate = (iso) => {
 
 export default function SitterProfileView({ id }) {
   const [sitter, setSitter] = useState(null);
-  const [schedules, setSchedules] = useState([]);
+  const [schedules, setSchedules] = useState([]); // null: không tải được lịch
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -32,7 +32,7 @@ export default function SitterProfileView({ id }) {
       sitterApi.getSitterProfileById(id),
       sitterApi.getSitterServicesById(id),
       sitterApi.getPublicUserById(id).catch(() => null),
-      scheduleApi.getSitterSchedules(id).catch(() => []),
+      scheduleApi.getSitterSchedules(id).catch(() => null),
     ])
       .then(([profile, services, userInfo, scheduleList]) => {
         if (!active) return;
@@ -67,12 +67,11 @@ export default function SitterProfileView({ id }) {
     id: sitter.id,
     name: sitter.name,
     services: sitter.services,
-    offDays: sitter.offDays,
     schedules,
   };
   const types = Object.keys(SERVICE_LABELS).filter((type) => sitter.services.some((s) => s.type === type));
   const hasHomeService = types.some((type) => type === "BOARDING" || type === "GROOMING");
-  const openSchedules = schedules.filter((s) => s.isAvailable !== false);
+  const openSchedules = (schedules ?? []).filter((s) => s.isAvailable !== false);
 
   return (
     <>
@@ -149,7 +148,7 @@ export default function SitterProfileView({ id }) {
         <h2 className="text-2xl font-extrabold">Lịch mở nhận đơn sắp tới</h2>
         {openSchedules.length === 0 ? (
           <p className="mt-3 rounded-[24px] border-2 border-dashed border-cocoa/25 p-5 text-sm text-cocoa/75">
-            Bảo mẫu chưa mở lịch nhận đơn trong 60 ngày tới.
+            {schedules ? "Bảo mẫu chưa mở lịch nhận đơn nào sắp tới." : "Không tải được lịch của bảo mẫu. Hãy tải lại trang."}
           </p>
         ) : (
           <ul className="mt-3 grid gap-2 sm:grid-cols-3">

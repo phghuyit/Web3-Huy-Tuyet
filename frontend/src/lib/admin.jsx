@@ -34,13 +34,12 @@ async function fetchLists(keys) {
   return { keys, loaded, errors };
 }
 
-// Cách quyết toán của một đơn đã đóng; null là chưa quyết toán được ở đây
+// Cách quyết toán của một đơn đã đóng; null là đơn chưa đóng
 export function settlementOf(booking) {
   if (booking.status === "COMPLETED") return "COMPLETED";
   if (booking.status !== "CANCELLED") return null;
   if (booking.cancelledBy === "SITTER") return booking.isLateCancellation ? "SITTER_CANCEL_LATE" : "SITTER_CANCEL";
-  // Khách hủy sát giờ chỉ được hoàn một phần, mà backend hiện luôn hoàn 100%
-  if (booking.cancelledBy === "CUSTOMER") return booking.isLateCancellation ? null : "CUSTOMER_CANCEL_FREE";
+  if (booking.cancelledBy === "CUSTOMER") return booking.isLateCancellation ? "CUSTOMER_CANCEL_LATE" : "CUSTOMER_CANCEL_FREE";
   return "ADMIN_CANCEL";
 }
 

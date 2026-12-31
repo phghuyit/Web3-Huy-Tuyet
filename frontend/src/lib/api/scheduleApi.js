@@ -7,7 +7,8 @@ const toLocalIsoDate = (date) => {
 
 export async function getSitterSchedules(sitterId, from, to) {
   const today = new Date();
-  const defaultTo = new Date(today.getTime() + 60 * 24 * 60 * 60 * 1000);
+  // Bảo mẫu mở lịch được tới hết tháng thứ 2 kể từ tháng này, dài nhất khoảng 93 ngày
+  const defaultTo = new Date(today.getTime() + 93 * 24 * 60 * 60 * 1000);
   const params = {
     from: from || toLocalIsoDate(today),
     to: to || toLocalIsoDate(defaultTo),

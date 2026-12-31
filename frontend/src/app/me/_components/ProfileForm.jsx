@@ -226,7 +226,7 @@ export default function ProfileForm() {
               </div>
             </div>
             <ul className="mt-5 space-y-3">
-              {["Hủy trong thời hạn miễn phí: hoàn đủ số tiền đã trả.", "Hủy sau thời hạn đó: hoàn một phần, mức hoàn hiển thị rõ ngay khi bạn xác nhận hủy.", "Tiền chuyển về đúng tài khoản ở bên cạnh, tên chủ tài khoản cần trùng với thông tin ngân hàng."].map((t) => (
+              {["Hủy trong thời hạn miễn phí: hoàn đủ số tiền đã trả.", "Hủy sau thời hạn đó: hoàn 95% số tiền đã trả, số tiền cụ thể hiện ngay khi bạn xác nhận hủy.", "Tiền chuyển về đúng tài khoản ở bên cạnh, tên chủ tài khoản cần trùng với thông tin ngân hàng."].map((t) => (
                 <li key={t} className="flex gap-3">
                   <Icon name="check" className="mt-1 size-4 shrink-0" />
                   <span>{t}</span>

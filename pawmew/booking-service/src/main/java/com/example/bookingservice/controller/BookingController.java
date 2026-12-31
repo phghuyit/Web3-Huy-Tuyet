@@ -78,7 +78,7 @@ public class BookingController {
     @PatchMapping("/{bookingId}/cancel")
     public ApiResponse<BookingResponse> cancelBooking(
             @PathVariable String bookingId,
-            @RequestBody(required = false) BookingCancelRequest request
+            @Valid @RequestBody(required = false) BookingCancelRequest request
     ) {
         String userId = currentUserId();
         BookingResponse existing = bookingService.getBookingById(bookingId);
@@ -91,8 +91,10 @@ public class BookingController {
             throw new AppException(ErrorCode.UNAUTHORIZED);
         }
         String reason = request != null ? request.reason() : null;
+        // Tài khoản nhận tiền là của khách nên không nhận từ bảo mẫu
+        String refundBankInfo = request != null && cancelBy == CancelBy.CUSTOMER ? request.refundBankInfo() : null;
         return ApiResponse.<BookingResponse>builder()
-                .result(bookingService.cancelBooking(userId, bookingId, cancelBy, reason))
+                .result(bookingService.cancelBooking(userId, bookingId, cancelBy, reason, refundBankInfo))
                 .build();
     }
 
@@ -146,7 +148,7 @@ public class BookingController {
     ) {
         String reason = request != null ? request.reason() : null;
         return ApiResponse.<BookingResponse>builder()
-                .result(bookingService.cancelBooking(currentUserId(), bookingId, CancelBy.ADMIN, reason))
+                .result(bookingService.cancelBooking(currentUserId(), bookingId, CancelBy.ADMIN, reason, null))
                 .build();
     }
 

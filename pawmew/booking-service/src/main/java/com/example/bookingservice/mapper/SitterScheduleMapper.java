@@ -18,7 +18,7 @@ public interface SitterScheduleMapper {
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
     @Mapping(target = "isAvailable", defaultValue = "true")
-    SitterSchedule toSitterSchedule(SitterScheduleCreationRequest request);
+    SitterSchedule toSitterSchedule(String sitterId, SitterScheduleCreationRequest request);
 
     SitterScheduleResponse toSitterScheduleResponse(SitterSchedule schedule);
 

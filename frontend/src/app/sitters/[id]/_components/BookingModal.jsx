@@ -17,6 +17,12 @@ import { useSession } from "@/lib/session";
 const AT_CUSTOMER_HOME = ["WALKING", "DROP_IN"];
 const today = () => new Date().toLocaleDateString("sv-SE");
 const dayOf = (value) => new Date(`${value}T00:00:00`);
+const addDays = (value, days) => {
+  const date = dayOf(value);
+  date.setDate(date.getDate() + days);
+  return date.toLocaleDateString("sv-SE");
+};
+const shortDays = (dates) => dates.map((date) => `${date.slice(8, 10)}/${date.slice(5, 7)}`).join(", ");
 const emptyLine = (home = {}) => ({
   on: false,
   date: "",
@@ -77,15 +83,40 @@ export default function BookingModal({ sitter, initialType, onClose }) {
   const serviceOf = (type, animal) => sitter.services.find((s) => s.type === type && s.animal === animal);
   const eligible = (type, pet) => sitter.services.some((s) => s.type === type && s.animal === (pet.animalCategoryId || pet.animal));
 
+  // Lưu trú và tắm dùng chỗ tại nhà bảo mẫu (boarding), dắt dạo và ghé thăm dùng ca đến nhà (visit).
+  // Các dịch vụ cùng ngày trong đơn dùng chung sức chứa nên cộng dồn vào used. Backend kiểm tra lại lần nữa khi gửi.
+  const used = {};
+  const scheduleErrors = (type, line, units) => {
+    if (!sitter.schedules) return []; // không tải được lịch thì để backend kiểm tra
+    const slot = AT_CUSTOMER_HOME.includes(type) ? "visit" : "boarding";
+    const closed = [];
+    const full = [];
+    for (let i = 0; i < units; i += 1) {
+      const date = addDays(line.date, i); // không tính ngày đón
+      const schedule = sitter.schedules.find((item) => item.workDate === date);
+      if (!schedule?.isAvailable) {
+        closed.push(date);
+        continue;
+      }
+      const key = `${date}-${slot}`;
+      used[key] = (used[key] ?? 0) + Math.max(1, line.pets.length);
+      if (schedule[`${slot}Booked`] + used[key] > schedule[`${slot}Capacity`]) full.push(date);
+    }
+    return [
+      closed.length > 0 && `${sitter.name} không nhận đơn ngày ${shortDays(closed)}. Hãy chọn ngày khác.`,
+      full.length > 0 && `${sitter.name} không còn đủ chỗ ngày ${shortDays(full)}.`,
+    ].filter(Boolean);
+  };
+
   // Tính số đêm/lượt, thành tiền và lỗi cho từng dịch vụ đang chọn
   const computed = types.map((type) => {
     const line = lines[type];
     const errors = [];
     let units = 0;
+    let dayErrors = [];
     if (line.on) {
       if (!line.date) errors.push(type === "BOARDING" ? "Chọn ngày gửi." : "Chọn ngày thực hiện.");
       else if (line.date < minDate) errors.push("Ngày không được ở quá khứ.");
-      else if ((sitter.offDays ?? []).includes(dayOf(line.date).getDay())) errors.push(`${sitter.name} nghỉ vào ngày này.`);
 
       const startMs = line.date ? new Date(`${line.date}T${type === "BOARDING" ? "09:00" : line.time || "09:00"}:00+07:00`).getTime() : 0;
       if (line.date && !errors.length && startMs - Date.now() < 3 * 3600 * 1000) {
@@ -101,6 +132,9 @@ export default function BookingModal({ sitter, initialType, onClose }) {
         units = 1;
       }
 
+      if (line.date >= minDate && units > 0) dayErrors = scheduleErrors(type, line, units);
+      errors.push(...dayErrors);
+
       if (line.pets.length === 0) errors.push("Chọn ít nhất một bé.");
       if (AT_CUSTOMER_HOME.includes(type) && (!line.address.trim() || !line.ward?.trim() || !line.province?.trim())) {
         errors.push("Nhập đủ địa chỉ nhà bạn.");
@@ -114,7 +148,7 @@ export default function BookingModal({ sitter, initialType, onClose }) {
       })
       .filter(Boolean);
     const subtotal = errors.length ? 0 : petLines.reduce((sum, item) => sum + item.unitPrice * units, 0);
-    return { type, line, errors, units, petLines, subtotal };
+    return { type, line, errors, dayErrors, units, petLines, subtotal };
   });
 
   const chosen = computed.filter((c) => c.line.on);
@@ -226,7 +260,7 @@ export default function BookingModal({ sitter, initialType, onClose }) {
                   {types.filter((t) => lines[t].on).map((type) => {
                     const c = computed.find((item) => item.type === type);
                     const { line } = c;
-                    const showErrors = tried && line.on && c.errors.length > 0;
+                    const shownErrors = tried ? c.errors : c.dayErrors; // ngày không nhận thì báo ngay khi vừa chọn
                     const acceptedLabels = [...new Set(sitter.services.filter((x) => x.type === type).map((x) => animalName(x.animal, x.animalName)))].join(", ");
                     return (
                       <fieldset key={type} className="rounded-[24px] border-2 border-cocoa bg-cream p-4 sm:p-5">
@@ -308,9 +342,9 @@ export default function BookingModal({ sitter, initialType, onClose }) {
                             </div>
                           )}
 
-                          {showErrors && (
+                          {shownErrors.length > 0 && (
                             <ul role="alert" className="space-y-1 text-sm font-bold text-alert">
-                              {c.errors.map((message) => <li key={message}>{message}</li>)}
+                              {shownErrors.map((message) => <li key={message}>{message}</li>)}
                             </ul>
                           )}
                         </div>

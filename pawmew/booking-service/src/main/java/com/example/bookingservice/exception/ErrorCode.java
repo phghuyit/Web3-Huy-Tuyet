@@ -19,6 +19,7 @@ public enum ErrorCode {
     BOOKING_TIME_RANGE_INVALID(5005, "Invalid booking time range", HttpStatus.BAD_REQUEST),
     BOOKING_DEADLINE_EXPIRED(5006, "Booking processing deadline has expired", HttpStatus.CONFLICT),
     BOOKING_CANCEL_NOT_ALLOWED(5007, "Cannot cancel booking in its current status", HttpStatus.CONFLICT),
+    BOOKING_REFUND_UNAVAILABLE(5009, "Cannot create the refund right now, booking was not cancelled", HttpStatus.SERVICE_UNAVAILABLE),
     BOOKING_SITTER_FORBIDDEN(5008, "Sitter does not have permission for this booking", HttpStatus.FORBIDDEN),
 
     SCHEDULE_NOT_FOUND(5101, "Schedule not found", HttpStatus.NOT_FOUND),

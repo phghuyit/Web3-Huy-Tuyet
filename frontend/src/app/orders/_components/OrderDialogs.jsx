@@ -3,12 +3,13 @@
 import { useState } from "react";
 import Modal from "@/components/ui/Modal";
 import { button } from "@/components/ui/button";
-import { freeCancelUntil, useNow } from "@/lib/orders";
+import { formatVnd } from "@/lib/mock/home";
+import { freeCancelUntil, LATE_CANCEL_REFUND_RATE, useNow } from "@/lib/orders";
 import { useSession } from "@/lib/session";
 
 const REASONS = ["Thay đổi kế hoạch", "Bé bị ốm hoặc không thể đi", "Tìm được bảo mẫu khác", "Lý do khác"];
 
-export function CancelDialog({ order, status, onConfirm, onClose }) {
+export function CancelDialog({ order, error, onConfirm, onClose }) {
   const now = useNow(1000);
   const paid = Boolean(order.paidAt);
   const late = paid && now > freeCancelUntil(order).getTime();
@@ -17,10 +18,14 @@ export function CancelDialog({ order, status, onConfirm, onClose }) {
   const [bank, setBank] = useState(() => [user?.bankName, user?.bankAccount, user?.bankHolder].filter(Boolean).join(" - ")); // lấy sẵn từ hồ sơ nếu đã lưu
   const [tried, setTried] = useState(false);
 
-  const submit = () => {
+  const [sending, setSending] = useState(false);
+
+  const submit = async () => {
     setTried(true);
-    if (!reason || (paid && !bank.trim())) return;
-    onConfirm({ reason, refundBankInfo: paid ? bank.trim() : undefined, lateCancel: late });
+    if (sending || !reason || (paid && !bank.trim())) return;
+    setSending(true);
+    await onConfirm({ reason, refundBankInfo: paid ? bank.trim() : undefined });
+    setSending(false);
   };
 
   return (
@@ -32,7 +37,7 @@ export function CancelDialog({ order, status, onConfirm, onClose }) {
       footer={
         <>
           <button type="button" autoFocus onClick={onClose} className={button("white", "sm")}>Giữ đơn</button>
-          <button type="button" onClick={submit} className={button("danger", "sm")}>Hủy đơn</button>
+          <button type="button" disabled={sending} onClick={submit} className={button("danger", "sm")}>{sending ? "Đang hủy..." : "Hủy đơn"}</button>
         </>
       }
     >
@@ -40,8 +45,8 @@ export function CancelDialog({ order, status, onConfirm, onClose }) {
         {!paid
           ? "Bạn chưa thanh toán nên hủy đơn lúc này hoàn toàn miễn phí."
           : late
-            ? "Đơn đã quá hạn hủy miễn phí, bạn sẽ được hoàn lại một phần tiền theo quy định của PawMew."
-            : "Bạn đang trong thời hạn hủy miễn phí nên sẽ được hoàn lại đầy đủ số tiền đã thanh toán."}
+            ? `Đơn đã quá hạn hủy miễn phí nên bạn được hoàn ${Math.round(LATE_CANCEL_REFUND_RATE * 100)}%, tức ${formatVnd(Math.round(order.total * LATE_CANCEL_REFUND_RATE))}.`
+            : `Bạn đang trong thời hạn hủy miễn phí nên được hoàn đủ ${formatVnd(order.total)}.`}
       </p>
 
       <fieldset className="mt-4">
@@ -64,6 +69,7 @@ export function CancelDialog({ order, status, onConfirm, onClose }) {
           {tried && !bank.trim() && <span className="mt-1 block pl-1 text-sm font-bold text-alert">Nhập thông tin để PawMew chuyển lại tiền cho bạn.</span>}
         </label>
       )}
+      {error && <p role="alert" className="mt-4 rounded-2xl border-2 border-alert bg-alert/10 px-4 py-3 text-sm font-bold text-alert">{error}</p>}
     </Modal>
   );
 }

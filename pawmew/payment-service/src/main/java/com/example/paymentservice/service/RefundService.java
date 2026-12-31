@@ -66,7 +66,8 @@ public class RefundService {
     @Transactional
     public RefundResponse reopenRefund(String refundId, RefundReopenRequest request) {
         Refunds refund = findRefund(refundId);
-        if (refund.getStatus() != RefundStatus.FAILED) {
+        // PENDING: phiếu chưa có tài khoản nhận tiền (ví dụ bảo mẫu hủy đơn), admin hỏi khách rồi nhập vào
+        if (refund.getStatus() == RefundStatus.COMPLETED) {
             throw new AppException(ErrorCode.REFUND_STATUS_INVALID);
         }
         refund.setStatus(RefundStatus.PENDING);

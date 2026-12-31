@@ -120,12 +120,12 @@ export default function OrderDetail({ id }) {
     const reason = Math.abs(until.getTime() - (start - 24 * 3600 * 1000)) < 1000 ? "24 giờ trước giờ bắt đầu dịch vụ" : "30 phút đầu sau khi thanh toán";
     banner = now <= until.getTime()
       ? `Lịch đã được chốt. Bạn được hủy miễn phí từ bây giờ cho tới ${fmtDateTime(until)} (${reason}), còn ${countdown(until.getTime() - now)}.`
-      : "Lịch đã được chốt. Đã quá hạn hủy miễn phí, hủy lúc này chỉ được hoàn một phần.";
+      : "Lịch đã được chốt. Đã quá hạn hủy miễn phí, hủy lúc này được hoàn 95% số tiền đã trả.";
   } else if (status === "IN_PROGRESS") banner = `${order.sitterName} đang chăm sóc bé. Ảnh và nhật ký sẽ được cập nhật bên dưới.`;
   else if (status === "COMPLETED") banner = "Dịch vụ đã hoàn thành. Bạn có 3 ngày để kiểm tra, nếu có vấn đề gì PawMew sẽ hỗ trợ bạn.";
   else if (status === "REJECTED") banner = `${order.sitterName} chưa thể nhận đơn này. Bạn có thể chọn bảo mẫu khác.`;
   else if (status === "EXPIRED") banner = expiredFrom === "AWAITING_PAYMENT" ? "Đơn đã hết hạn vì quá thời gian giữ chỗ để thanh toán. Bạn chưa bị trừ tiền." : "Đơn đã hết hạn vì bảo mẫu chưa kịp phản hồi.";
-  else banner = `Đơn đã được hủy${order.cancelReason ? ` (${order.cancelReason.toLowerCase()})` : ""}.${paid ? " Yêu cầu hoàn tiền đã được ghi nhận, PawMew sẽ chuyển lại tiền vào tài khoản bạn đã cung cấp." : ""}`;
+  else banner = `Đơn đã được hủy${order.cancelReason ? ` (${order.cancelReason.toLowerCase()})` : ""}.${!paid ? "" : order.cancelledBy === "CUSTOMER" ? " Yêu cầu hoàn tiền đã được ghi nhận, PawMew sẽ chuyển lại tiền vào tài khoản bạn đã cung cấp." : " PawMew sẽ hoàn đủ tiền và liên hệ bạn để hỏi tài khoản nhận."}`;
 
   const bad = ["REJECTED", "EXPIRED", "CANCELLED"].includes(status);
 
@@ -224,10 +224,10 @@ export default function OrderDetail({ id }) {
       {dialog === "cancel" && (
         <CancelDialog
           order={order}
-          status={status}
+          error={actionError}
           onClose={() => setDialog(null)}
-          onConfirm={async ({ reason }) => {
-            const ok = await runAction(() => cancelOrder(order.id, reason));
+          onConfirm={async ({ reason, refundBankInfo }) => {
+            const ok = await runAction(() => cancelOrder(order.id, reason, refundBankInfo));
             if (ok) setDialog(null);
           }}
         />

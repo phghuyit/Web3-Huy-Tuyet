@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { settlementOf, useAdmin } from "@/lib/admin";
+import { LATE_CANCEL_REFUND_RATE } from "@/lib/orders";
 import { CareLogs, ServiceLines, Timeline } from "../../_components/BookingParts";
 import { LOCKED_REASON, statusOptions } from "../../_components/bookingStatus";
 import { byTime, dateTime, matches, money, useNow } from "../../_components/format";
@@ -162,7 +163,7 @@ export default function AdminBookings() {
       )}
       {view?.mode === "settle" && (
         <ConfirmDialog title={`Quyết toán đơn ${booking.bookingCode}`} action="Quyết toán" onClose={closeAction} onConfirm={() => settlePayment(paid.id, settlementOf(booking))}>
-          {SETTLEMENT[settlementOf(booking)]}. {booking.status === "COMPLETED" ? "Phí sàn 10%, phần còn lại của bảo mẫu được giữ 3 ngày trước khi chi trả." : <>Hệ thống tạo phiếu hoàn <strong className="font-semibold">{money(paid.amount)}</strong> cho khách và không chi trả cho bảo mẫu.</>}
+          {SETTLEMENT[settlementOf(booking)]}. {booking.status === "COMPLETED" ? "Phí sàn 10%, phần còn lại của bảo mẫu được giữ 3 ngày trước khi chi trả." : <>Hệ thống tạo phiếu hoàn <strong className="font-semibold">{money(settlementOf(booking) === "CUSTOMER_CANCEL_LATE" ? Math.round(paid.amount * LATE_CANCEL_REFUND_RATE) : paid.amount)}</strong> cho khách và không chi trả cho bảo mẫu.</>}
         </ConfirmDialog>
       )}
     </>

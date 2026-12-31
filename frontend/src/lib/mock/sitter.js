@@ -82,20 +82,3 @@ export const MOCK_SITTER_NOTIFICATIONS = [
 
 // Số tin nhắn chưa đọc (badge ở mục Tin nhắn)
 export const MOCK_SITTER_UNREAD_MESSAGES = MOCK_CONVERSATIONS.filter((item) => item.messages.some((message) => message.from === "customer" && !message.read)).length;
-
-// Lịch rảnh theo ngày, khớp SitterScheduleResponse của booking-service:
-// boarding* = nhận tại nhà bảo mẫu (Lưu trú, Tắm và chăm sóc); visit* = đến tận nơi (Dắt dạo, Ghé thăm).
-// offset: số ngày tính từ hôm nay (ngày thật được tính khi hiển thị).
-export const MOCK_SITTER_SCHEDULES = [
-  { offset: -2, boardingCapacity: 2, boardingBooked: 1, visitCapacity: 3, visitBooked: 2, isAvailable: true },
-  { offset: -1, boardingCapacity: 2, boardingBooked: 1, visitCapacity: 3, visitBooked: 1, isAvailable: true },
-  { offset: 0, boardingCapacity: 2, boardingBooked: 1, visitCapacity: 3, visitBooked: 2, isAvailable: true },
-  { offset: 1, boardingCapacity: 2, boardingBooked: 1, visitCapacity: 3, visitBooked: 1, isAvailable: true },
-  { offset: 2, boardingCapacity: 2, boardingBooked: 2, visitCapacity: 2, visitBooked: 2, isAvailable: true },
-  { offset: 3, boardingCapacity: 2, boardingBooked: 1, visitCapacity: 0, visitBooked: 0, isAvailable: true },
-  { offset: 4, boardingCapacity: 0, boardingBooked: 0, visitCapacity: 0, visitBooked: 0, isAvailable: false },
-  { offset: 5, boardingCapacity: 2, boardingBooked: 0, visitCapacity: 3, visitBooked: 1, isAvailable: true },
-  { offset: 6, boardingCapacity: 2, boardingBooked: 0, visitCapacity: 3, visitBooked: 0, isAvailable: true },
-  { offset: 8, boardingCapacity: 1, boardingBooked: 0, visitCapacity: 2, visitBooked: 0, isAvailable: true },
-  { offset: 9, boardingCapacity: 1, boardingBooked: 0, visitCapacity: 2, visitBooked: 0, isAvailable: true },
-];

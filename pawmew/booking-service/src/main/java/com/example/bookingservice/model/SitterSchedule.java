@@ -16,13 +16,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 
 @Entity
-@Table(
-        name = "sitter_schedules",
-        uniqueConstraints = @UniqueConstraint(
-                name = "uq_sitter_schedules_day",
-                columnNames = {"sitter_id", "work_date"}
-        )
-)
+// Mỗi bảo mẫu một dòng cho một ngày (không tính dòng đã xóa): xem uq_sitter_schedules_day trong V6
+@Table(name = "sitter_schedules")
 @SQLDelete(sql = "UPDATE sitter_schedules SET deleted_at = CURRENT_TIMESTAMP WHERE id = ? AND version = ?")
 @SQLRestriction("deleted_at is null")
 @Getter
@@ -78,19 +73,25 @@ public class SitterSchedule {
 
     Instant deletedAt;
 
-    public void reserveSlot(ServiceType type, int amount) {
+    // Báo lỗi nếu ngày này không nhận thêm được amount bé
+    public void requireRoom(SlotType slotType, int amount) {
         if (!Boolean.TRUE.equals(this.isAvailable)) {
             throw new AppException(ErrorCode.SCHEDULE_UNAVAILABLE);
         }
-        if (type.getDefaultSlotType() == SlotType.BOARDING) {
+        if (slotType == SlotType.BOARDING) {
             if (this.boardingBooked + amount > this.boardingCapacity) {
                 throw new AppException(ErrorCode.SCHEDULE_BOARDING_FULL);
             }
+        } else if (this.visitBooked + amount > this.visitCapacity) {
+            throw new AppException(ErrorCode.SCHEDULE_VISIT_FULL);
+        }
+    }
+
+    public void reserveSlot(ServiceType type, int amount) {
+        requireRoom(type.getDefaultSlotType(), amount);
+        if (type.getDefaultSlotType() == SlotType.BOARDING) {
             this.setBoardingBooked(this.getBoardingBooked() + amount);
         } else {
-            if (this.visitBooked + amount > this.visitCapacity) {
-                throw new AppException(ErrorCode.SCHEDULE_VISIT_FULL);
-            }
             this.setVisitBooked(this.getVisitBooked() + amount);
         }
     }
